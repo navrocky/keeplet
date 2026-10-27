@@ -24,6 +24,15 @@
       <label>Forget site sign-ins counter</label>
       <default>0</default>
     </entry>
+    <!-- Key sequences (QKeySequence portable text) that start a new note / list; empty turns the shortcut off. -->
+    <entry name="newNoteShortcut" type="String">
+      <label>Shortcut for a new note</label>
+      <default>Ctrl+N</default>
+    </entry>
+    <entry name="newListShortcut" type="String">
+      <label>Shortcut for a new list</label>
+      <default>Ctrl+Shift+N</default>
+    </entry>
     <entry name="checkUpdates" type="Bool">
       <label>Tell when a new version is out on the KDE Store</label>
       <default>true</default>

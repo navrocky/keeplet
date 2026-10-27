@@ -13,6 +13,8 @@ KCM.SimpleKCM {
     property alias cfg_syncInterval: syncInterval.value
     property alias cfg_linkPreviews: linkPreviews.checked
     property alias cfg_checkUpdates: checkUpdates.checked
+    property string cfg_newNoteShortcut
+    property string cfg_newListShortcut
 
     // Consent to usage statistics is global (all widgets), so it is not a cfg_* entry either: it is stored in the
     // shared database at once, like the accounts (see configAccounts.qml).
@@ -54,6 +56,21 @@ KCM.SimpleKCM {
                 Plasmoid.configuration.forgetSiteSignIns = Plasmoid.configuration.forgetSiteSignIns + 1
                 done = true
             }
+        }
+        // KeySequenceItem comes from org.kde.kquickcontrols; load it dynamically so a missing module only hides the rows.
+        Loader {
+            id: newNoteKeys
+            Kirigami.FormData.label: i18n("New note:")
+            Kirigami.FormData.visible: item !== null
+            source: "ShortcutEdit.qml"
+            onLoaded: { item.sequence = Qt.binding(() => cfg_newNoteShortcut); item.edited.connect(s => cfg_newNoteShortcut = s) }
+        }
+        Loader {
+            id: newListKeys
+            Kirigami.FormData.label: i18n("New list:")
+            Kirigami.FormData.visible: item !== null
+            source: "ShortcutEdit.qml"
+            onLoaded: { item.sequence = Qt.binding(() => cfg_newListShortcut); item.edited.connect(s => cfg_newListShortcut = s) }
         }
         QQC2.CheckBox {
             id: checkUpdates

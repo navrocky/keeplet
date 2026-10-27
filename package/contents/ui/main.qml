@@ -102,16 +102,6 @@ PlasmoidItem {
         }
     }
 
-    // The widget's global shortcut ("Activate widget" in its settings) opens the popup; when it does, start a new note.
-    // PlasmoidItem toggles `expanded` itself before this runs.
-    Connections {
-        target: Plasmoid
-        function onActivated() {
-            if (root.expanded && notesVm.canCreate)
-                notesVm.openNewNote("NOTE")
-        }
-    }
-
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
             text: i18n("New note")
@@ -199,7 +189,8 @@ PlasmoidItem {
             id: notesRoot
             // Inside a Component the object's own property wins over an id of the outer file, so
             // `accountsVm: accountsVm` would bind the property to itself: pass them through root.
-            NotesRoot { vm: notesVm; accountsVm: root.accountsModel; editor: editorVm; analyticsVm: root.analyticsModel; updateVm: root.updateModel }
+            NotesRoot { vm: notesVm; accountsVm: root.accountsModel; editor: editorVm; analyticsVm: root.analyticsModel; updateVm: root.updateModel
+                       newNoteShortcut: Plasmoid.configuration.newNoteShortcut; newListShortcut: Plasmoid.configuration.newListShortcut }
         }
     }
 }

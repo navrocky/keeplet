@@ -155,5 +155,7 @@ Plugin id: `io.github.navrocky.keeplet` (the `org.kde.*` namespace is reserved f
 - `Plasma5Support` `executable` DataSource runs shell commands; avoid passing secrets through it (visible in `ps`).
 
 ## Keyboard
-- The widget's global shortcut ("Activate widget" in its settings) opens the popup and, when it does, starts a new note (`main.qml`, `Plasmoid.onActivated`).
-  The context menu has New note / New list as well. A widget gets only this one global shortcut from Plasma.
+- Plasma gives a widget one global shortcut ("Activate widget" in its widget settings); it only shows the widget. Plasma 6 has no
+  QML API for more global shortcuts (`Plasmoid.setAction` is gone, and a `shortcut` on `contextualActions` does nothing).
+- New note / new list are widget-local shortcuts (`NotesRoot.qml`), editable in Settings → General (`ShortcutEdit.qml`, a
+  `KeySequenceItem`; config entries `newNoteShortcut`, `newListShortcut`, empty = off). Defaults: Ctrl+N, Ctrl+Shift+N.

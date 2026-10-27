@@ -12,6 +12,9 @@ QQC2.StackView {
     required property var editor      // NoteEditorViewModel
     property var analyticsVm: null    // AnalyticsViewModel
     property var updateVm: null       // UpdateViewModel
+    // Key sequences of the settings ("" = none) that start a new note / list.
+    property string newNoteShortcut: ""
+    property string newListShortcut: ""
 
     readonly property bool noteOpen: vm.currentNoteKey !== ""
     readonly property int duration: Kirigami.Units.longDuration
@@ -25,6 +28,17 @@ QQC2.StackView {
         id: sharedPreview
         active: stack.vm.linkPreviews
         onShown: stack.vm.linkPreviewShown()
+    }
+
+    Shortcut {
+        sequence: stack.newNoteShortcut
+        enabled: stack.newNoteShortcut !== "" && stack.vm.canCreate
+        onActivated: stack.vm.openNewNote("NOTE")
+    }
+    Shortcut {
+        sequence: stack.newListShortcut
+        enabled: stack.newListShortcut !== "" && stack.vm.canCreate
+        onActivated: stack.vm.openNewNote("LIST")
     }
 
     onNoteOpenChanged: {
