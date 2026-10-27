@@ -153,3 +153,7 @@ Plugin id: `io.github.navrocky.keeplet` (the `org.kde.*` namespace is reserved f
 - Synchronous `file://` PUT via XHR truncates the file and writes nothing; use async (only relevant for tooling).
 - plasmashell caches QML of loaded widgets; restart it after reinstalling (see [development.md](development.md)).
 - `Plasma5Support` `executable` DataSource runs shell commands; avoid passing secrets through it (visible in `ps`).
+
+## Keyboard
+- The widget's global shortcut ("Activate widget" in its settings) opens the popup and, when it does, starts a new note (`main.qml`, `Plasmoid.onActivated`).
+  The context menu has New note / New list as well. A widget gets only this one global shortcut from Plasma.

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
 import "viewmodel"
 import "views"
@@ -99,6 +100,36 @@ PlasmoidItem {
                 job.destroy()
             })
         }
+    }
+
+    // The widget's global shortcut ("Activate widget" in its settings) opens the popup; when it does, start a new note.
+    // PlasmoidItem toggles `expanded` itself before this runs.
+    Connections {
+        target: Plasmoid
+        function onActivated() {
+            if (root.expanded && notesVm.canCreate)
+                notesVm.openNewNote("NOTE")
+        }
+    }
+
+    Plasmoid.contextualActions: [
+        PlasmaCore.Action {
+            text: i18n("New note")
+            icon.name: "document-new"
+            visible: notesVm.canCreate
+            onTriggered: root.newNote("NOTE")
+        },
+        PlasmaCore.Action {
+            text: i18n("New list")
+            icon.name: "view-list-details"
+            visible: notesVm.canCreate
+            onTriggered: root.newNote("LIST")
+        }
+    ]
+
+    function newNote(type) {
+        if (notesVm.openNewNote(type))
+            expanded = true
     }
 
     // Accounts created by the single-account layout of earlier versions.
