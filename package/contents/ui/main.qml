@@ -73,6 +73,7 @@ PlasmoidItem {
         analytics: analytics
         syncInterval: Plasmoid.configuration.syncInterval
         railCollapsed: Plasmoid.configuration.railCollapsed
+        primaryAccount: Plasmoid.configuration.primaryAccount
         // The View toggles the property directly; persist it per widget instance.
         onRailCollapsedChanged: Plasmoid.configuration.railCollapsed = railCollapsed
         mixedOrder: Plasmoid.configuration.mixedOrder

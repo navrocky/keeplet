@@ -11,6 +11,9 @@ ColumnLayout {
     required property var accounts   // AccountsViewModel
     // The accounts were added or removed here (the running widgets must reload them).
     signal accountsModified()
+    // The widget's primary account key ("" = none); the user picks it with the star, the page reports it.
+    property string primaryAccount: ""
+    signal primaryAccountPicked(string accountKey)
 
     property var _pendingRemoval: null   // account asked to sign out, waiting for the confirmation
 
@@ -70,6 +73,15 @@ ColumnLayout {
                     color: row.modelData.needsSignIn ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
                     elide: Text.ElideRight
                 }
+            }
+
+            QQC2.ToolButton {
+                checkable: true
+                checked: view.primaryAccount === row.modelData.key
+                icon.name: checked ? "starred-symbolic" : "non-starred-symbolic"
+                onClicked: view.primaryAccountPicked(checked ? row.modelData.key : "")
+                QQC2.ToolTip.text: i18n("Primary account: new notes go here and it is listed first")
+                QQC2.ToolTip.visible: hovered
             }
 
             QQC2.Button {

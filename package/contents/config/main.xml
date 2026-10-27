@@ -50,6 +50,11 @@
       <label>Account keys shown by this widget</label>
       <default></default>
     </entry>
+    <!-- The account new notes go to by default; it is also listed first. Empty = none. -->
+    <entry name="primaryAccount" type="String">
+      <label>Primary account key</label>
+      <default></default>
+    </entry>
     <!-- Bumped by the settings dialog after it adds or removes an account, so running widgets reload them. -->
     <entry name="accountsRevision" type="Int">
       <label>Accounts changed counter</label>

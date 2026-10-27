@@ -39,6 +39,8 @@ KCM.SimpleKCM {
             width: Math.min(parent.width - Kirigami.Units.gridUnit * 2, Kirigami.Units.gridUnit * 30)
             anchors.horizontalCenter: parent.horizontalCenter
             accounts: accountsVm
+            primaryAccount: Plasmoid.configuration.primaryAccount
+            onPrimaryAccountPicked: accountKey => Plasmoid.configuration.primaryAccount = accountKey
             onAccountsModified: {
                 localDb.drain()   // the widgets read the database as soon as they hear about the change
                 Plasmoid.configuration.accountsRevision = Plasmoid.configuration.accountsRevision + 1

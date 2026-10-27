@@ -159,3 +159,8 @@ Plugin id: `io.github.navrocky.keeplet` (the `org.kde.*` namespace is reserved f
   QML API for more global shortcuts (`Plasmoid.setAction` is gone, and a `shortcut` on `contextualActions` does nothing).
 - New note / new list are widget-local shortcuts (`NotesRoot.qml`), editable in Settings → General (`ShortcutEdit.qml`, a
   `KeySequenceItem`; config entries `newNoteShortcut`, `newListShortcut`, empty = off). Defaults: Ctrl+N, Ctrl+Shift+N.
+
+## Primary account
+- `primaryAccount` (per widget instance, `config/main.xml`) is set with the star on the Accounts page. `NotesViewModel` lists that account
+  first (rail headers, account switcher, account choice of a draft) and creates new notes there when the view says nothing
+  (account filter and the selected group's account win; then primary, last used, first writable).
