@@ -846,6 +846,36 @@ TestCase {
         compare(c.vm.currentNote.accountKey, "fake:work")
     }
 
+    function test_newNoteGoesToThePrimaryAccount() {
+        var c = make([entry(keepAcc, { data: personalData() }), entry(workAcc, { data: workData() })])
+        tryVerify(function () { return c.vm.notes.length === 3 })
+        c.vm.primaryAccount = "fake:work"
+        c.vm.openNewNote("NOTE")
+        compare(c.vm.currentNote.accountKey, "fake:work")
+        c.vm.closeNote()
+        c.vm.accountFilter = keepAcc.key              // what is in view still wins
+        c.vm.openNewNote("NOTE")
+        compare(c.vm.currentNote.accountKey, keepAcc.key)
+    }
+
+    function test_unknownPrimaryAccountIsIgnored() {
+        var c = make([entry(keepAcc, { data: personalData() }), entry(workAcc, { data: workData() })])
+        tryVerify(function () { return c.vm.notes.length === 3 })
+        c.vm.primaryAccount = "fake:gone"
+        c.vm.openNewNote("NOTE")
+        compare(c.vm.currentNote.accountKey, c.vm.writableAccounts()[0].key)
+    }
+
+    function test_primaryAccountIsListedFirst() {
+        var c = make([entry(keepAcc, { data: personalData() }), entry(workAcc, { data: workData() })])
+        tryVerify(function () { return c.vm.notes.length === 3 })
+        c.vm.primaryAccount = "fake:work"
+        compare(c.vm.accountTabs[1].key, "fake:work")
+        compare(c.vm.writableAccounts()[0].key, "fake:work")
+        var headers = c.vm.rail.filter(function (i) { return i.type === "header" })
+        compare(headers[0].accountKey, "fake:work")
+    }
+
     function test_noWritableAccountMeansNoNewNote() {
         var ro = entryCaps(keepAcc, { data: personalData() }, { write: false })
         var c = make([ro])

@@ -50,6 +50,8 @@ QtObject {
     property string selected: "all"
     property string accountFilter: "" // accountKey or "" for all accounts
     property bool railCollapsed: false
+    // The account new notes go to when nothing in view says otherwise; it is also listed first. "" = none.
+    property string primaryAccount: ""
     // Show a preview of a web link when the pointer rests on it (the View loads the page).
     property bool linkPreviews: true
     // The user's own order of the mixed list (several accounts): note keys, kept by the widget, not in Keep.
@@ -218,9 +220,20 @@ QtObject {
             noteClosed(left)
     }
 
+    // Account keys, the primary account first.
+    function _accountKeys() {
+        var keys = Object.keys(_accs)
+        var i = keys.indexOf(primaryAccount)
+        if (i > 0) {
+            keys.splice(i, 1)
+            keys.unshift(primaryAccount)
+        }
+        return keys
+    }
+
     // Accounts a note can be created in: [{key, name, icon}].
     function writableAccounts() {
-        return Object.keys(_accs).filter(function (k) { return canWrite(k) }).map(function (k) {
+        return _accountKeys().filter(function (k) { return canWrite(k) }).map(function (k) {
             return { key: k, name: _accs[k].account.displayName, icon: _accs[k].provider.icon }
         })
     }
@@ -309,6 +322,8 @@ QtObject {
                     return labels[i].accountKey
             }
         }
+        if (primaryAccount && writable.indexOf(primaryAccount) >= 0)
+            return primaryAccount
         if (lastAccountKey && writable.indexOf(lastAccountKey) >= 0)
             return lastAccountKey
         return writable.sort()[0]
@@ -821,7 +836,7 @@ QtObject {
     }
 
     function _buildRail() {
-        var keys = Object.keys(_accs)
+        var keys = _accountKeys()
         var scope = keys.filter(function (k) { return !accountFilter || k === accountFilter })
                         .map(function (k) { return _accs[k] })
         var multi = keys.length > 1
@@ -1017,6 +1032,7 @@ QtObject {
     }
     onSelectedChanged: _applyFilter()
     onAccountFilterChanged: _applyFilter()
+    onPrimaryAccountChanged: _applyFilter()
     onCurrentNoteKeyChanged: _syncCurrentNote()
 
     Component.onCompleted: _adoptSessions()
