@@ -188,6 +188,40 @@ Rectangle {
                 PlasmaComponents.ToolTip.visible: hovered
             }
 
+            // Note type: the checked button is the current type, the other one converts the note.
+            RowLayout {
+                visible: screen.editor.canConvert
+                spacing: 0
+
+                PlasmaComponents.ToolButton {
+                    enabled: screen.editor.editable
+                    checkable: true
+                    checked: !screen.isList
+                    icon.name: "text-plain"
+                    onClicked: {
+                        if (screen.isList)
+                            screen.editor.convertToText()
+                        checked = Qt.binding(() => !screen.isList)
+                    }
+                    PlasmaComponents.ToolTip.text: i18n("Text note")
+                    PlasmaComponents.ToolTip.visible: hovered
+                }
+
+                PlasmaComponents.ToolButton {
+                    enabled: screen.editor.editable
+                    checkable: true
+                    checked: screen.isList
+                    icon.name: "view-list-details"
+                    onClicked: {
+                        if (!screen.isList)
+                            screen.editor.convertToList()
+                        checked = Qt.binding(() => screen.isList)
+                    }
+                    PlasmaComponents.ToolTip.text: i18n("List")
+                    PlasmaComponents.ToolTip.visible: hovered
+                }
+            }
+
             PlasmaComponents.ToolButton {
                 id: accountButton
                 // Only for a new note that is not stored yet and can go to several accounts.
@@ -288,12 +322,6 @@ Rectangle {
                         text: screen.note !== null && screen.note.archived ? i18n("Unarchive") : i18n("Archive")
                         icon: "archive-insert"
                         onClicked: screen.editor.setArchived(!(screen.note !== null && screen.note.archived))
-                    }
-                    PlasmaExtras.MenuItem {
-                        text: screen.isList ? i18n("Convert to text") : i18n("Convert to list")
-                        icon: screen.isList ? "text-plain" : "view-list-details"
-                        visible: screen.editor.canConvert
-                        onClicked: screen.isList ? screen.editor.convertToText() : screen.editor.convertToList()
                     }
                     PlasmaExtras.MenuItem {
                         text: i18n("Copy as text")
