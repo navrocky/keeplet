@@ -344,6 +344,13 @@ Item {
                         icon: "configure"
                         onClicked: view.openSettings()
                     }
+                    PlasmaExtras.MenuItem {
+                        visible: !!view.updateVm
+                        enabled: !!view.updateVm && view.updateVm.checkResult !== "checking"
+                        text: i18n("Check for updates")
+                        icon: "update-none"
+                        onClicked: view.updateVm.checkNow()
+                    }
                 }
             }
         }
@@ -414,6 +421,29 @@ Item {
             UpdateInstaller {
                 id: updateInstaller
                 vm: view.updateVm
+            }
+        }
+
+        // Answer to "Check for updates" when there is nothing to install (a newer version shows the notice above).
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            readonly property string result: view.updateVm ? view.updateVm.checkResult : ""
+            type: result === "failed" ? Kirigami.MessageType.Warning
+                  : result === "upToDate" ? Kirigami.MessageType.Positive
+                  : Kirigami.MessageType.Information
+            visible: result !== ""
+            showCloseButton: false
+            text: result === "checking" ? i18n("Checking for updates…")
+                  : result === "upToDate" ? i18n("Keeplet %1 is the latest version.", view.updateVm.currentVersion)
+                  : result === "failed" ? i18n("Could not reach the KDE Store. Try again later.")
+                  : ""
+            actions: result === "checking" ? [] : [checkHideAction]
+
+            Kirigami.Action {
+                id: checkHideAction
+                text: i18n("Hide")
+                icon.name: "dialog-close"
+                onTriggered: view.updateVm.dismissCheckResult()
             }
         }
 

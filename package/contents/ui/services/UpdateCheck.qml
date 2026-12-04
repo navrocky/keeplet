@@ -26,16 +26,23 @@ QtObject {
     }
 
     // Loads the shared state and asks the store if the last check is a day old (or failed).
-    function check() {
+    // force (the user asked): ask now, even when disabled, and show a dismissed version again.
+    // Resolves with the version found, "" when the store did not answer, undefined when it was not asked.
+    function check(force) {
         return _load().then(function (lastCheck) {
-            if (!enabled || now() - lastCheck < Updates.CHECK_INTERVAL)
+            if (!force && (!enabled || now() - lastCheck < Updates.CHECK_INTERVAL))
                 return
             return fetch().then(function (version) {
                 if (!version)
-                    return
+                    return ""
                 latest = version
                 db.set("updates", "latest", version)
                 db.set("updates", "lastCheck", String(now()))
+                if (force && dismissed) {
+                    dismissed = ""
+                    db.set("updates", "dismissed", "")
+                }
+                return version
             })
         })
     }

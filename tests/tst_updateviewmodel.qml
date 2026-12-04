@@ -103,4 +103,41 @@ TestCase {
         verify(c.vm.installed)
         verify(c.vm.available)
     }
+
+    function test_checkNowIgnoresDailyLimit() {
+        var c = make({ store: "0.9.0" })
+        compare(c.fetches, 1)
+        c.vm.checkNow()
+        compare(c.vm.checkResult, "checking")
+        wait(10)
+        compare(c.fetches, 2)
+        compare(c.vm.checkResult, "upToDate")
+        c.vm.dismissCheckResult()
+        compare(c.vm.checkResult, "")
+    }
+
+    function test_checkNowFailed() {
+        var c = make({ store: "" })
+        c.vm.checkNow()
+        wait(10)
+        compare(c.vm.checkResult, "failed")
+    }
+
+    function test_checkNowShowsDismissedAndWorksWhenDisabled() {
+        var c = make()
+        c.vm.dismiss()
+        verify(!c.vm.available)
+        c.vm.checkNow()
+        wait(10)
+        compare(c.vm.checkResult, "")
+        verify(c.vm.available)
+        compare(c.db.data["updates/dismissed"], "")
+
+        var d = make({ enabled: false })
+        compare(d.fetches, 0)
+        d.vm.checkNow()
+        wait(10)
+        compare(d.fetches, 1)
+        verify(d.vm.available)
+    }
 }

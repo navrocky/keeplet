@@ -127,6 +127,9 @@ Plugin id: `io.github.navrocky.keeplet` (the `org.kde.*` namespace is reserved f
   through KPackage and records it, so Discover updates it later. Without the module the store page opens instead.
   The running plasmashell keeps the old QML: the notice then says the new version starts after a Plasma restart.
   Setting: `checkUpdates` (General, default on) → `UpdateCheck.enabled`.
+  The menu next to *Settings…* has **Check for updates**: `UpdateViewModel.checkNow()` → `UpdateCheck.check(true)` asks
+  the store at once (past the daily limit and the setting) and clears a dismissed version; the notice shows a newer
+  one, otherwise `checkResult` (`checking`, `upToDate`, `failed`) shows a short message.
 
 ## List interactions
 - Pointer handling is on the **list**, not on the cards: a `TapHandler` (open), a `HoverHandler` (hand cursor only over a link), a right-button `TapHandler`
