@@ -54,6 +54,11 @@ Plugin id: `io.github.navrocky.keeplet` (the `org.kde.*` namespace is reserved f
   by default; openSUSE: `qt6-declarative-imports`). Only `services/LocalDbSqlite.qml` imports it, and `LocalDb` loads it
   with `Qt.createComponent`: when it's missing, `LocalDb.available` is false, operations store nothing, and `main.qml` /
   the Accounts page show `MissingStorageView` with the install command instead of failing to load.
+  The command is chosen for the distribution: `services/OsRelease.qml` reads `/etc/os-release` through Plasma5Support's
+  `executable` engine (only `services/OsReleaseReader.qml` imports it, loaded with `Qt.createComponent`; XHR can't read
+  `file://` in Qt 6), `code/core/distro.js` maps `ID`/`ID_LIKE` to a package (apt `qml6-module-qtquick-localstorage`,
+  zypper `qt6-declarative-imports`, dnf `qt6-qtdeclarative`, pacman `qt6-declarative`). An unrecognized distribution
+  gets a general instruction naming the module and the usual package names, without a command.
 - Test doubles for services must return Promises too (see `tests/tst_accountsviewmodel.qml`); `tests-ui/tst_localdb.qml` runs the real `LocalDb`.
 
 ## Colors

@@ -28,10 +28,11 @@ kpackagetool6 -t Plasma/Applet -i keeplet-X.Y.Z.plasmoid
 ```
 Then add it: right-click the panel or desktop → *Add Widgets…* → *Keeplet*.
 
-Requires KDE Plasma 6 and the Qt module QtQuick.LocalStorage. Kubuntu, Ubuntu and Debian ship it separately
-(the widget tells you when it is missing):
+Requires KDE Plasma 6 and the Qt module QtQuick.LocalStorage. Some distributions ship it separately
+(the widget tells you when it is missing and shows the command for your distribution):
 ```sh
-sudo apt install qml6-module-qtquick-localstorage
+sudo apt install qml6-module-qtquick-localstorage   # Kubuntu, Ubuntu, Debian, KDE neon
+sudo zypper install qt6-declarative-imports         # openSUSE
 ```
 
 **Updates:** when a new version is out on the KDE Store, the widget says so; **Update…** opens Plasma's
