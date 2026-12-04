@@ -46,6 +46,10 @@ Qt's TLS stack cannot be tuned from QML, but as of 2026-10 `/auth` accepts it
 `BadAuthentication` for valid tokens, suspect this first.
 
 ## Storing the master token
+The master token (`aas_et/…`) gives full access to the Google account. Without KWallet it sits unencrypted in
+the widget's local database (`~/.local/share/plasmashell/QML/OfflineStorage/`), so enable KWallet if other
+users can read your files. Access can be revoked in the Google account → *Security* → *Your devices*.
+
 Preferred: KWallet over D-Bus from QML (`org.kde.plasma.workspace.dbus`, ships with Plasma 6),
 service `org.kde.kwalletd6`, path `/modules/kwalletd6`, interface `org.kde.KWallet`:
 `isEnabled()`, `networkWallet()`, `open(wallet, int64 wId=0, appId)`,

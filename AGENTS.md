@@ -41,6 +41,7 @@ It uses Google Keep's private mobile API (protocol ported from gkeepapi/gpsoauth
 ## Docs
 - [docs/architecture.md](docs/architecture.md) — components and data flow
 - [docs/providers.md](docs/providers.md) — provider contract, multi-account behavior
+- [docs/usage.md](docs/usage.md) — user guide (keep it in step with the UI)
 - [docs/auth.md](docs/auth.md) — auth chain, token storage
 - [docs/keep-protocol.md](docs/keep-protocol.md) — Keep `/changes` API and node model
 - [docs/analytics.md](docs/analytics.md) — opt-in usage statistics (GA4), events, keys
