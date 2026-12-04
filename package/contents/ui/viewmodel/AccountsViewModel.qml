@@ -6,7 +6,8 @@ import "../../code/providers/registry.js" as DefaultRegistry
 // and sign-in/remove commands. No visuals and no user-facing text: errors are codes.
 //
 // Dependencies (injected so tests can fake them):
-//   service  - {list(), save(account), remove(key), readSecret(key), writeSecret(key, v)}
+//   service  - {list(), save(account), remove(key), readSecret(key), writeSecret(key, v)}, optionally
+//              revision() -> Promise<string> that changes with every account change (watched, see watchInterval)
 //   registry - {list(), get(id)} of providers (default: the release registry)
 //   browser  - optional {available, signIn(request) -> Promise<{token, email}>}: a sign-in window
 //              (services/BrowserSignIn.qml); rejects with {kind: "cancelled"} when the user closes it
@@ -48,10 +49,18 @@ QtObject {
 
     readonly property var _scope: configuration.accountKeys || []
 
+    // An account was added, signed in again or removed (after the change is stored). The settings dialog
+    // passes it on to the running widgets.
+    signal modified()
+
     function reload() {
         var scope = _scope
         var generation = ++_generation
-        return service.list().then(function (all) {
+        var revision = service.revision ? service.revision() : Promise.resolve("")
+        return revision.then(function (rev) {
+            _seenRevision = rev
+            return service.list()
+        }).then(function (all) {
             return all.filter(function (a) {
                 return scope.length === 0 || scope.indexOf(a.key) >= 0
             })
@@ -153,6 +162,7 @@ QtObject {
                 signInRequested = false
                 signInTarget = null
                 _track("sign_in", { provider: providerId, method: method })
+                modified()
                 return reload()
             })
         }).catch(function (e) {
@@ -174,7 +184,10 @@ QtObject {
     // Forgets an account everywhere (registry, secret, cache).
     function remove(accountKey) {
         _track("account_remove", { provider: accountKey.split(":")[0] })
-        return service.remove(accountKey).then(function () { return reload() })
+        return service.remove(accountKey).then(function () {
+            modified()
+            return reload()
+        })
     }
 
     function _track(name, params) {
@@ -188,13 +201,36 @@ QtObject {
 
     property int _generation: 0
 
+    // How often (ms) to look for account changes made elsewhere: another widget instance or the settings
+    // dialog of one. 0 = don't watch.
+    property int watchInterval: 0
+    property string _seenRevision: ""
+
+    function checkForChanges() {
+        if (!service.revision || !ready)
+            return Promise.resolve(false)
+        return service.revision().then(function (rev) {
+            if (rev === _seenRevision)
+                return false
+            return reload().then(function () { return true })
+        })
+    }
+
+    property Timer _watcher: Timer {
+        interval: Math.max(vm.watchInterval, 1)
+        running: vm.watchInterval > 0 && vm.ready
+        repeat: true
+        onTriggered: vm.checkForChanges()
+    }
+
     // Picks up changes of the widget's account selection made in its settings.
     // (Only a real config object, i.e. a QObject, can be watched; tests pass a plain object.)
     property Connections _configWatcher: Connections {
         target: vm.configuration && vm.configuration.objectName !== undefined ? vm.configuration : null
         ignoreUnknownSignals: true
         function onAccountKeysChanged() { vm.reload() }
-        // The settings dialog (another QML context) added or removed an account.
+        // The settings dialog of this widget added or removed an account (other instances notice it
+        // through watchInterval, a bit later).
         function onAccountsRevisionChanged() { vm.reload() }
     }
 

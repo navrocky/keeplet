@@ -33,6 +33,7 @@ PlasmoidItem {
         browser: browserSignIn
         analytics: analytics
         configuration: Plasmoid.configuration
+        watchInterval: 3000   // accounts added or removed in another instance's settings
     }
 
     AnalyticsViewModel {

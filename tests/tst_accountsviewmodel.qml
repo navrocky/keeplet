@@ -16,6 +16,8 @@ TestCase {
             property var accounts: []
             property var secrets: ({})
             property var removed: []
+            property string rev: ""
+            property var revision: null
             function list() { return Promise.resolve(JSON.parse(JSON.stringify(accounts))) }
             function save(a) {
                 accounts = accounts.filter(function (x) { return x.key !== a.key }).concat([a])
@@ -143,6 +145,44 @@ TestCase {
         tryVerify(function () { return c.vm.sessions.length === 1 })
         compare(c.svc.removed.join(), "fake:a")
         compare(c.vm.accounts[0].key, "fake:b")
+    }
+
+    // The settings dialog relays this to the running widgets: it must fire for a sign-in
+    // (finished while `busy` is still true) and a removal, but not for a failed sign-in.
+    function test_modifiedOnSignInAndRemove() {
+        var c = make()
+        var count = 0
+        c.vm.modified.connect(function () { count++ })
+        c.vm.signIn("fake", { name: "bad" })
+        tryVerify(function () { return !c.vm.busy && c.vm.error !== "" })
+        compare(count, 0)
+        c.vm.signIn("fake", { name: "new" })
+        tryVerify(function () { return c.vm.sessions.length === 1 })
+        compare(count, 1)
+        c.vm.remove("fake:new")
+        tryVerify(function () { return c.vm.sessions.length === 0 })
+        compare(count, 2)
+    }
+
+    // Another widget instance (or its settings dialog) changed the shared registry: this one notices it
+    // through the revision, and doesn't reload while nothing changed.
+    function test_watchPicksUpChangesMadeElsewhere() {
+        var c = make([acc("a")], { "fake:a": "s1" })
+        c.svc.rev = "1"
+        c.svc.revision = function () { return Promise.resolve(c.svc.rev) }
+        c.vm.reload()
+        tryVerify(function () { return c.vm.sessions.length === 1 })
+        var reloads = 0
+        c.vm.sessionsChanged.connect(function () { reloads++ })
+        c.vm.watchInterval = 20
+        wait(100)
+        compare(reloads, 0)
+        c.svc.accounts = c.svc.accounts.concat([acc("b")])
+        c.svc.secrets["fake:b"] = "s2"
+        c.svc.rev = "2"
+        tryVerify(function () { return c.vm.sessions.length === 2 })
+        compare(reloads, 1)
+        c.vm.watchInterval = 0
     }
 
     function test_providersExposeCredentialFields() {

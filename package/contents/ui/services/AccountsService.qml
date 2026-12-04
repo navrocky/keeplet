@@ -27,8 +27,17 @@ QtObject {
         })
     }
 
+    // Every change of an account (added, signed in again, removed) gets a new revision, so every widget
+    // instance can notice it: instances have no other channel to each other (their configs are separate).
+    readonly property string revisionKey: "revision"
+
+    // Resolves with the current revision ("" when nothing was changed yet).
+    function revision() { return db.get(registryNs, revisionKey) }
+
     function _store(accounts) {
-        return db.set(registryNs, registryKey, JSON.stringify(accounts))
+        return db.set(registryNs, registryKey, JSON.stringify(accounts)).then(function () {
+            return db.set(registryNs, revisionKey, Date.now() + "-" + Math.random().toString(36).slice(2))
+        })
     }
 
     // Adds or replaces an account (matched by key).

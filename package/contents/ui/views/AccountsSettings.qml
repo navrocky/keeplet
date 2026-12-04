@@ -130,17 +130,14 @@ ColumnLayout {
         onAccepted: {
             var key = view._pendingRemoval.key
             view._pendingRemoval = null
-            view.accounts.remove(key).then(function () { view.accountsModified() })
+            view.accounts.remove(key)
         }
         onRejected: view._pendingRemoval = null
     }
 
-    // A finished sign-in clears signInRequested: tell the widgets.
+    // An account was added or removed: tell the widgets.
     Connections {
         target: view.accounts
-        function onSignInRequestedChanged() {
-            if (!view.accounts.signInRequested && !view.accounts.busy && view.accounts.error === "")
-                view.accountsModified()
-        }
+        function onModified() { view.accountsModified() }
     }
 }

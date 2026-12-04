@@ -57,8 +57,10 @@ longer valid → ask to sign in again), `unauthorized`, `failed` (+`detail`).
 
 ## Choosing a type and managing accounts
 Accounts are added and removed in the settings dialog (page *Accounts*, `ui/configAccounts.qml` →
-`views/AccountsSettings.qml`), which has its own `AccountsViewModel` on the same database; it bumps the
-hidden `accountsRevision` config key so running widgets reload. The type comes from `registry.list()`; the form
+`views/AccountsSettings.qml`), which has its own `AccountsViewModel` on the same database. Every account change also writes a new
+`accounts/revision` value to the database; each widget checks it every few seconds (`watchInterval`) and reloads
+when it changed, so all instances pick up the change. The dialog additionally bumps the hidden `accountsRevision`
+config key so its own widget reloads at once. The type comes from `registry.list()`; the form
 (`SignInView`, `embedded`) is generated from `credentialFields`. The burger menu only opens the settings.
 
 ## Adding a provider
