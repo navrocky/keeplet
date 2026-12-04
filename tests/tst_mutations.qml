@@ -455,6 +455,23 @@ TestCase {
         verify(Nodes.isDeleted(s.nodes["l1"]))
     }
 
+    function test_conversionKeepsTheBackground() {
+        var s = stateWith()
+        var sn = snap(s, "n1")
+        sn.background = "MUSIC"
+        sn.type = "LIST"
+        sn.text = ""
+        sn.items = [{ id: "", text: "milk", checked: false, indent: 0 }]
+        var id = Mut.commit(s, sn, ctx())
+        compare(snap(s, id).background, "MUSIC")
+        var back = snap(s, id)
+        back.type = "NOTE"
+        back.text = "milk"
+        var id2 = Mut.commit(s, back, ctx())
+        verify(id2 !== id)
+        compare(snap(s, id2).background, "MUSIC")
+    }
+
     function test_buildNoteMatchesTheFullBuild() {
         var s = stateWith()
         var all = Nodes.buildNotes(s)

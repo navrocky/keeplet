@@ -852,6 +852,15 @@ TestCase {
         compare(asked.join(), "https://example.org/a.svg")
     }
 
+    function test_transferKeepsTheBackground() {
+        var personal = personalData()
+        personal.notes.push(note("p", { title: "Pictured", background: "GROCERIES" }))
+        var c = make([entry(keepAcc, { data: personal }), entry(workAcc, { data: workData() })])
+        tryVerify(function () { return c.vm.noteByKey("fake:me@x/p") !== null })
+        var moved = c.vm.noteByKey(c.vm.transferNote("fake:me@x/p", "account:fake:work", true))
+        compare(moved.background, "GROCERIES")
+    }
+
     function test_transferDropsABackgroundTheTargetLacks() {
         var personal = personalData()
         personal.notes.push(note("p", { title: "Pictured", background: "GROCERIES" }))
