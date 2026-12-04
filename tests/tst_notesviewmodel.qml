@@ -594,6 +594,37 @@ TestCase {
         verify(!("key" in seen.labels[0]))
     }
 
+    // Keep converts a note by making a new one and deleting the old one (convertType "copy"): the open note
+    // follows the new id and stays open.
+    function test_convertedNoteUnderNewIdStaysOpen() {
+        var base = Fake.createSession(keepAcc, "s", { data: personalData() })
+        var copying = Object.assign({}, base, {
+            commit: function (state, snapshot) {
+                var old = base.note(state, snapshot.id)
+                if (!old || old.type === snapshot.type)
+                    return base.commit(state, snapshot)
+                var copy = JSON.parse(JSON.stringify(snapshot))
+                copy.id = ""
+                var made = base.commit(state, copy)
+                base.remove(state, snapshot.id)
+                return made
+            }
+        })
+        var c = make([{ account: keepAcc, provider: { id: "fake", name: "Fake", icon: "x", capabilities: Fake.capabilities }, session: copying }])
+        tryVerify(function () { return c.vm.loaded && !c.vm.syncing })
+        c.vm.openNote("fake:me@x/a")
+        var note = JSON.parse(JSON.stringify(c.vm.currentNote))
+        note.type = "LIST"
+        note.items = [{ id: "", text: "x", checked: false, indent: 0 }]
+        note.text = ""
+        var key = c.vm.saveNote(note)
+        verify(key !== "" && key !== "fake:me@x/a")
+        compare(c.vm.currentNoteKey, key)
+        verify(c.vm.currentNote !== null)
+        compare(c.vm.currentNote.type, "LIST")
+        verify(c.vm.noteByKey("fake:me@x/a") === null)
+    }
+
     function test_noteByKeyFindsNotesOutsideTheSelectedGroup() {
         var c = make([entry(keepAcc, { data: personalData() })])
         tryVerify(function () { return c.vm.loaded })

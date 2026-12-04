@@ -671,7 +671,11 @@ Rectangle {
                             required property string uid
                             // The item's place in the note; rows follow their item when it moves.
                             readonly property int index: list.indexOfUid(uid)
-                            readonly property var item: screen.note !== null && index >= 0 ? screen.note.items[index] : null
+                            // While the items change (e.g. a conversion empties them) `index` may still be the old
+                            // one for a moment: no item then, rather than undefined.
+                            readonly property var item: screen.note !== null && index >= 0
+                                                        && index < screen.note.items.length
+                                                        ? screen.note.items[index] : null
                             readonly property bool done: item !== null && item.checked
                             readonly property bool dragging: list.dragIndex === index
                             readonly property bool hidden: done && !list.doneExpanded

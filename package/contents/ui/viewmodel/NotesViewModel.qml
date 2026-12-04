@@ -186,10 +186,18 @@ QtObject {
         // currentNote follows the stored note at once.
         if (!note.id && currentNoteKey === draftKey)
             _draftTarget = key
-        // A converted note can come back under a new id (convertType "copy"): the open note follows it.
-        if (note.id && saved.id !== note.id && currentNoteKey === note.key)
+        // A converted note can come back under a new id (convertType "copy"): the open note follows it. The new
+        // note is in the list only after the rebuild, so meanwhile it must not count as vanished.
+        var follow = !!note.id && saved.id !== note.id && currentNoteKey === note.key
+        if (follow) {
+            _following = true
             currentNoteKey = key
+        }
         _afterWrite(a, saved.id)
+        if (follow) {
+            _following = false
+            _syncCurrentNote()
+        }
         return key
     }
 
@@ -1065,7 +1073,11 @@ QtObject {
         }
     }
 
+    property bool _following: false   // saveNote is moving the open note to its new id
+
     function _syncCurrentNote() {
+        if (_following)
+            return
         if (!currentNoteKey) {
             currentNote = null
             return
