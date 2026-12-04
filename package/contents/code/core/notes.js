@@ -9,6 +9,7 @@
 //   items     [{id, text, checked, indent}]   (LIST only)
 //   images    [{id, serverId, mimeType}]
 //   color     provider color name; "DEFAULT" when none
+//   background  provider background picture name; "NONE" when none (drawn instead of the color)
 //   pinned, archived, trashed
 //   labels    [{id, name}]
 //   order     number; display order within the account, descending
@@ -19,7 +20,7 @@
 function makeNote(props) {
     var note = {
         id: "", type: "NOTE", title: "", text: "", items: [], images: [],
-        color: "DEFAULT", pinned: false, archived: false, trashed: false,
+        color: "DEFAULT", background: "NONE", pinned: false, archived: false, trashed: false,
         labels: [], order: 0, created: "", updated: ""
     }
     for (var k in props)

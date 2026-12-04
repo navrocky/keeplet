@@ -39,7 +39,15 @@ Common fields: `id` (client id), `serverId`, `parentId`, `kind: "notes#node"`, `
 `timestamps {created, updated, trashed, deleted, userEdited}`, `baseVersion`.
 Top-level extras: `title`, `color` (`DEFAULT`, `RED`, `ORANGE`, `YELLOW`, `GREEN`, `TEAL`,
 `BLUE`, `CERULEAN`, `PURPLE`, `PINK`, `BROWN`, `GRAY`), `isArchived`, `isPinned`,
-`labelIds [{labelId, deleted}]`, `nodeSettings`, `annotationsGroup`, `collaborators`.
+`labelIds [{labelId, deleted}]`, `nodeSettings`, `annotationsGroup`, `collaborators`, `background`.
+
+`background` is the note's background picture (seen 2026-12-04 on a real account; older notes have no such field):
+`{name: "groceries", origin: "gallery"}`, or `{name: "default", origin: "none"}` for none. Gallery names, in
+Keep's order: `groceries`, `food`, `music`, `recipes`, `notes`, `places`, `travel`, `video`, `celebration`. It is
+independent of `color`, which keeps its value; Keep draws the picture instead of the color. The pictures are
+public SVGs, a light and a dark one, `https://www.gstatic.com/keep/backgrounds/<file>_{light,dark}_0609.svg`
+(thumbnails `<file>_{light,dark}_thumb_0615.svg`, missing for `notes` dark and `celebration`), where `<file>` is
+the name, except `grocery` and `recipe`.
 
 Timestamps are strings `YYYY-MM-DDTHH:MM:SS.ffffffZ`; "not set" is `1970-01-01T00:00:00.000000Z`.
 Trashing sets `timestamps.trashed`; deleting sets `timestamps.deleted`.
@@ -68,7 +76,7 @@ with server-added fields); `writeResults` exists but its contents were not inspe
 | Operation | What to send | Observed result |
 |---|---|---|
 | Create note | top-level `NOTE`/`LIST` node + one child `LIST_ITEM` per body/item; `id` chosen by the client, `parentId: "root"`, `sortValue`, `timestamps` | echoed with `serverId`, `lastModifierEmail`, `moved`, `baseNoteRevision`, `xplatModel`, `representation`; children get `serverId`, `parentServerId`, `nodeSettings`, `annotationsGroup` |
-| Edit title / color / pin / archive | the node (copy of the server's version) with the field changed and `timestamps.updated` set | echo matches the sent fields |
+| Edit title / color / background / pin / archive | the node (copy of the server's version) with the field changed and `timestamps.updated` set | echo matches the sent fields |
 | Edit text | the body `LIST_ITEM` with new `text` | echo matches |
 | Add checklist item | new `LIST_ITEM`, `parentId` = list id | echoed with `serverId`/`parentServerId` |
 | Check item | the item with `checked: true` | accepted; the server then rewrites `sortValue` to a large negative number (checked items sink to the bottom) |

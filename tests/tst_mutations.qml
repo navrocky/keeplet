@@ -83,6 +83,52 @@ TestCase {
         verify(n.timestamps.updated !== old)
     }
 
+    function test_backgroundSetAndClearKeepsTheColor() {
+        var s = stateWith()
+        var sn = snap(s, "n1")
+        compare(sn.background, "NONE")
+        sn.background = "MUSIC"
+        var r = Mut.commitNote(s, sn, ctx())
+        compare(ids(r), "n1")
+        var n = byId(r, "n1")
+        compare(n.background.name, "music")
+        compare(n.background.origin, "gallery")
+        compare(n.color, "YELLOW")
+        compare(n.timestamps.userEdited, old)
+        // and off again
+        s.nodes.n1 = n
+        sn = snap(s, "n1")
+        compare(sn.background, "MUSIC")
+        sn.background = "NONE"
+        n = byId(Mut.commitNote(s, sn, ctx()), "n1")
+        compare(n.background.name, "default")
+        compare(n.background.origin, "none")
+    }
+
+    // A picture this version doesn't know reads as "NONE"; an unrelated edit must not wipe it.
+    function test_unknownBackgroundSurvivesOtherEdits() {
+        var s = stateWith()
+        s.nodes.n1.background = { name: "space", origin: "gallery" }
+        var sn = snap(s, "n1")
+        compare(sn.background, "NONE")
+        compare(Mut.commitNote(s, sn, ctx()).nodes.length, 0)
+        sn.title = "Other"
+        var n = byId(Mut.commitNote(s, sn, ctx()), "n1")
+        compare(n.background.name, "space")
+    }
+
+    function test_createNoteWithBackground() {
+        var s = stateWith()
+        var base = { id: "", type: "NOTE", title: "New", text: "", color: "DEFAULT", pinned: false,
+                     archived: false, trashed: false, items: [], labels: [] }
+        var withPicture = Object.assign({}, base, { background: "TRAVEL" })
+        var top = Mut.commitNote(s, withPicture, ctx()).nodes[0]
+        compare(top.background.name, "travel")
+        compare(top.background.origin, "gallery")
+        verify(!("background" in Mut.commitNote(s, Object.assign({}, base, { background: "NONE" }), ctx()).nodes[0]))
+        verify(!("background" in Mut.commitNote(s, base, ctx()).nodes[0]))
+    }
+
     function test_trashAndRestore() {
         var s = stateWith()
         var sn = snap(s, "n1")

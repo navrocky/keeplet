@@ -5,6 +5,7 @@ import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.kirigami as Kirigami
 import "keepColors.js" as KeepColors
+import "keepBackgrounds.js" as KeepBackgrounds
 import "../i18n"
 
 // The open note, full width: title, text or checklist, color, undo/redo. Presentation only; every
@@ -39,7 +40,9 @@ Rectangle {
 
     // Palette follows the theme; overridable for previews and tests.
     property bool dark: KeepColors.isDark(Kirigami.Theme.backgroundColor)
-    readonly property bool colored: note !== null && KeepColors.has(note.color)
+    // A background picture is drawn instead of the color, as in Keep.
+    readonly property bool pictured: note !== null && KeepBackgrounds.has(note.background)
+    readonly property bool colored: pictured || (note !== null && KeepColors.has(note.color))
     readonly property color textColor: colored ? KeepColors.textOn(note.color, dark) : Kirigami.Theme.textColor
     readonly property bool isList: note !== null && note.type === "LIST"
 
@@ -47,7 +50,8 @@ Rectangle {
 
     // The note is a rounded, colored panel (like its card in the list) inside the widget's own background.
     color: "transparent"
-    readonly property color panelColor: colored ? KeepColors.background(note.color, dark) : Kirigami.Theme.backgroundColor
+    readonly property color panelColor: pictured ? KeepBackgrounds.fill(note.background, dark)
+                                      : colored ? KeepColors.background(note.color, dark) : Kirigami.Theme.backgroundColor
 
     Rectangle {
         id: panel
@@ -58,6 +62,15 @@ Rectangle {
         border.color: screen.colored ? (screen.dark ? Qt.lighter(color, 1.4) : Qt.darker(color, 1.15))
                                      : Qt.alpha(Kirigami.Theme.textColor, 0.2)
         Behavior on color { ColorAnimation { duration: Kirigami.Units.longDuration } }
+
+        NoteBackground {
+            anchors.fill: parent
+            anchors.margins: panel.border.width
+            background: screen.note !== null ? (screen.note.background || "NONE") : "NONE"
+            dark: screen.dark
+            vm: screen.vm
+            radius: panel.radius - panel.border.width
+        }
     }
 
     // Hidden field used only to reach the clipboard (plain QML has no clipboard API).
@@ -296,11 +309,12 @@ Rectangle {
 
             PlasmaComponents.ToolButton {
                 id: colorButton
-                visible: screen.editor.colors.length > 0
+                visible: screen.editor.colors.length > 0 || screen.editor.backgrounds.length > 0
                 enabled: screen.editor.editable
                 icon.name: "color-management"
                 onClicked: colorPopup.opened ? colorPopup.close() : screen.showColors()
-                PlasmaComponents.ToolTip.text: tr.i18n("Note color")
+                PlasmaComponents.ToolTip.text: screen.editor.backgrounds.length > 0
+                                               ? tr.i18n("Color and background") : tr.i18n("Note color")
                 PlasmaComponents.ToolTip.visible: hovered
             }
 
@@ -1002,11 +1016,18 @@ Rectangle {
         closePolicy: QQC2.Popup.CloseOnEscape | QQC2.Popup.CloseOnPressOutside
 
         contentItem: ColorPicker {
+            vm: screen.vm
             colors: screen.editor.colors
             current: screen.note ? screen.note.color : "DEFAULT"
+            backgrounds: screen.editor.backgrounds
+            currentBackground: screen.note ? (screen.note.background || "NONE") : "NONE"
             dark: screen.dark
             onPicked: name => {
                 screen.editor.setColor(name)
+                colorPopup.close()
+            }
+            onPickedBackground: name => {
+                screen.editor.setBackground(name)
                 colorPopup.close()
             }
         }

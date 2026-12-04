@@ -62,6 +62,7 @@ No native code: stage 0 showed that both `/auth` and `/changes` work from QML XH
 | account registry | `LocalDb` (`QtQuick.LocalStorage` SQLite under `~/.local/share/plasmashell/QML/OfflineStorage/`), **global** |
 | usage statistics consent, random client id, last heartbeat day | `LocalDb`, namespace `analytics`, **global** ([analytics.md](analytics.md)) |
 | latest version on the KDE Store, last check, dismissed version | `LocalDb`, namespace `updates`, **global** |
+| note background pictures (SVG from gstatic, downloaded once; `PictureCache`, handed out via `NotesViewModel.pictureSource`) | `LocalDb`, namespace `pictures`, **global** |
 | secrets (master token) | KWallet folder `Keeplet`, key `<providerId>:<accountId>`; without KWallet the same `LocalDb`, **global** |
 | auth token | memory only |
 | notes snapshot (provider state) | `LocalDb`, one JSON row per account, **global** |

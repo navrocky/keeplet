@@ -28,6 +28,7 @@ var EVENTS = {
     note_archive: ["archived"],
     note_pin: ["pinned"],
     note_color: ["color"],
+    note_background: ["background"],
     note_move: [],
     note_drop_label: [],
     note_transfer: ["mode"],

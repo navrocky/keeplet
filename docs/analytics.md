@@ -27,6 +27,7 @@ Each event carries a random id (a UUID generated on opt-in, not tied to any acco
 | `note_archive` | `archived` | |
 | `note_pin` | `pinned` | |
 | `note_color` | `color` (Keep color name) | |
+| `note_background` | `background` (background picture name, e.g. `GROCERIES`, `NONE`) | |
 | `note_move`, `note_drop_label` | — | manual order, drag onto a label |
 | `note_transfer` | `mode` (`copy`/`move`) | a note dragged into another account |
 | `note_convert` | `to` (`NOTE`/`LIST`) | |

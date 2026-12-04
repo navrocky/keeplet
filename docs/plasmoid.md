@@ -13,7 +13,7 @@ package/
     │   ├── views/                 SignInView, MissingStorageView, NotesRoot (navigation), NotesScreen, LabelRail, NoteScreen (editor),
     │   │                          NoteCard, ColorPicker, keepColors.js (layout + bindings)
     │   ├── i18n/                  Translator.qml, translate.js and the catalogs de.js, es.js, fr.js, ru.js
-    │   ├── services/              LocalDb (+ LocalDbSqlite), SecretStore, AccountsService, NotesCache, BrowserSignIn, UpdateCheck
+    │   ├── services/              LocalDb (+ LocalDbSqlite), SecretStore, AccountsService, NotesCache, PictureCache, BrowserSignIn, UpdateCheck
     │   └── configGeneral.qml      settings page
     └── config/                    main.xml (KConfigXT schema), config.qml (config pages)
 ```

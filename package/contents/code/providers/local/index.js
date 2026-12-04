@@ -12,7 +12,7 @@ var name = "Local notes"
 var icon = "folder"
 
 var capabilities = {
-    labels: "multi", colors: Nodes.COLORS, checklists: true, nestedItems: false, convertType: true,
+    labels: "multi", colors: Nodes.COLORS, backgrounds: Nodes.BACKGROUNDS, checklists: true, nestedItems: false, convertType: true,
     pinned: true, archive: true, trash: true, images: false,
     write: true, reorder: true, offlineEdit: true,
     labelEdit: true,

@@ -24,6 +24,7 @@ PlasmoidItem {
     LocalDb { id: localDb }
     AccountsService { id: accountsService; db: localDb }
     NotesCache { id: notesCache; db: localDb }
+    PictureCache { id: pictureCache; db: localDb }
     BrowserSignIn { id: browserSignIn }
     Analytics { id: analytics; db: localDb }
     UpdateCheck { id: updateCheck; db: localDb; enabled: Plasmoid.configuration.checkUpdates }
@@ -74,6 +75,7 @@ PlasmoidItem {
         accounts: accountsVm
         cache: notesCache
         analytics: analytics
+        pictures: pictureCache
         syncInterval: Plasmoid.configuration.syncInterval
         railCollapsed: Plasmoid.configuration.railCollapsed
         primaryAccount: Plasmoid.configuration.primaryAccount

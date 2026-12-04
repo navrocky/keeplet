@@ -131,6 +131,8 @@ function createNote(state, snap, ctx) {
         nodeSettings: { newListItemPlacement: "BOTTOM", checkedListItemPolicy: "GRAVEYARD", graveyardState: "EXPANDED" },
         annotationsGroup: { kind: "notes#annotationsGroup" }
     }
+    if (snap.background && snap.background !== "NONE")
+        top.background = Nodes.backgroundField(snap.background)
     if (snap.trashed)
         top.timestamps.trashed = now
     var nodes = [top]
@@ -193,6 +195,11 @@ function commitNote(state, snap, ctx) {
     }
     if ((top.color || "DEFAULT") !== (snap.color || "DEFAULT")) {
         top.color = snap.color || "DEFAULT"
+        setTop(true, false)
+    }
+    // A note without the field, or with a picture we don't know, is left alone unless the snapshot picks one.
+    if (snap.background !== undefined && Nodes.backgroundOf(top) !== (snap.background || "NONE")) {
+        top.background = Nodes.backgroundField(snap.background)
         setTop(true, false)
     }
     if (!!top.isPinned !== !!snap.pinned) {

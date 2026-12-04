@@ -14,6 +14,10 @@ QtObject {
     required property var accounts
     property var cache: null
     property var analytics: null
+    // PictureCache (services/) for pictures from the web, such as note backgrounds; null = load them directly.
+    property var pictures: null
+    // Goes up when a picture arrives: bindings that call pictureSource() depend on it.
+    readonly property int picturesVersion: pictures ? pictures.version : 0
     property int syncInterval: 5 // minutes
     // Pause after the last edit before queued edits are sent (ms); tests shorten it.
     property int writeDelay: 1500
@@ -353,7 +357,7 @@ QtObject {
             id: "", key: "", accountKey: accountKey, accountName: _accs[accountKey].account.displayName, providerId: _accs[accountKey].provider.id,
             type: list ? "LIST" : "NOTE", title: "", text: "",
             items: list ? [{ id: "", text: "", checked: false, indent: 0 }] : [],
-            images: [], color: "DEFAULT", pinned: false, archived: selected === "archive", trashed: false,
+            images: [], color: "DEFAULT", background: "NONE", pinned: false, archived: selected === "archive", trashed: false,
             labels: preset, order: 0, created: "", updated: ""
         }
         _draftTarget = ""
@@ -416,6 +420,14 @@ QtObject {
     function setColor(noteKey, color) {
         _track("note_color", { color: color })
         return updateNote(noteKey, { color: color })
+    }
+    // What an Image should load for a picture from the web: a cached copy, "" while it is being fetched.
+    function pictureSource(url) {
+        return pictures ? pictures.source(url) : url
+    }
+    function setBackground(noteKey, background) {
+        _track("note_background", { background: background })
+        return updateNote(noteKey, { background: background })
     }
 
     // Deletes a note for good, or every note in the trash of the accounts in view.
@@ -759,6 +771,9 @@ QtObject {
         var colors = caps.colors ? Array.prototype.slice.call(caps.colors) : []   // may come as a QML sequence
         if (colors.indexOf(s.color) < 0)
             s.color = "DEFAULT"
+        var backgrounds = caps.backgrounds ? Array.prototype.slice.call(caps.backgrounds) : []
+        if (backgrounds.indexOf(s.background) < 0)
+            s.background = "NONE"
         if (!caps.pinned)
             s.pinned = false
         if (!caps.archive)
@@ -827,8 +842,8 @@ QtObject {
             items: (note.items || []).map(function (i) {
                 return { id: i.id || "", text: i.text, checked: !!i.checked, indent: i.indent || 0 }
             }),
-            color: note.color || "DEFAULT", pinned: !!note.pinned, archived: !!note.archived,
-            trashed: !!note.trashed,
+            color: note.color || "DEFAULT", background: note.background || "NONE",
+            pinned: !!note.pinned, archived: !!note.archived, trashed: !!note.trashed,
             labels: (note.labels || []).map(function (l) { return { id: l.id, name: l.name } })
         }
     }

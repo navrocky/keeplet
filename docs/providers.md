@@ -18,7 +18,7 @@ A provider is a JS module (`.pragma library`) exporting:
 | Export | Meaning |
 |---|---|
 | `id`, `name`, `icon` | stable id (`"keep"`), display name, Breeze icon name |
-| `capabilities` | `labels: "multi" \| "single" \| "none"`, `colors`, `checklists`, `nestedItems`, `convertType`, `pinned`, `archive`, `trash`, `images`, `offlineEdit`, `persistent`, `labelEdit` (booleans except `labels`, `colors` and `convertType`; `convertType` may be `"copy"`: the provider stores a converted note as a new note with a new id, which loses its images, so the editor follows the new id and offers no conversion with images; `colors` is the list of supported color names, empty = no colors; the first entry is the "no color" default) |
+| `capabilities` | `labels: "multi" \| "single" \| "none"`, `colors`, `backgrounds`, `checklists`, `nestedItems`, `convertType`, `pinned`, `archive`, `trash`, `images`, `offlineEdit`, `persistent`, `labelEdit` (booleans except `labels`, `colors`, `backgrounds` and `convertType`; `convertType` may be `"copy"`: the provider stores a converted note as a new note with a new id, which loses its images, so the editor follows the new id and offers no conversion with images; `colors` is the list of supported color names, empty = no colors; the first entry is the "no color" default; `backgrounds` likewise lists background picture names, `"NONE"` first, empty = no pictures) |
 | `credentialFields` | `[{key, label, secret}]` — the sign-in form is generated from this |
 | `signIn(creds)` | `Promise<{accountId, displayName, secret, meta}>`; rejects with `ProviderError` (`network`, `badCredentials`, `failed`) |
 | `createSession(account, secret, options)` | returns a session (below); `options` is a test hook |

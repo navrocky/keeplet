@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
 import "keepColors.js" as KeepColors
+import "keepBackgrounds.js" as KeepBackgrounds
 import "links.js" as Links
 import "../i18n"
 
@@ -17,17 +18,22 @@ Rectangle {
     // Show which account the note belongs to (when notes of several accounts are listed together).
     property bool showAccount: false
     property string accountIcon: ""
+    // NotesViewModel, for the background pictures (cached); optional.
+    property var vm: null
 
     // Palette follows the theme; overridable for previews and tests.
     property bool dark: KeepColors.isDark(Kirigami.Theme.backgroundColor)
-    readonly property bool colored: KeepColors.has(note.color)
+    // A background picture is drawn instead of the color, as in Keep.
+    readonly property bool pictured: KeepBackgrounds.has(note.background)
+    readonly property bool colored: pictured || KeepColors.has(note.color)
     readonly property color textColor: colored ? KeepColors.textOn(note.color, dark) : Kirigami.Theme.textColor
     readonly property int maxItems: 6
     // Like the editor: open items first, finished ones are only counted.
     readonly property var openItems: card.note.type === "LIST" ? card.note.items.filter(function (i) { return !i.checked }) : []
     readonly property int doneCount: card.note.type === "LIST" ? card.note.items.length - openItems.length : 0
 
-    color: colored ? KeepColors.background(note.color, dark) : Kirigami.Theme.alternateBackgroundColor
+    color: pictured ? KeepBackgrounds.fill(note.background, dark)
+         : colored ? KeepColors.background(note.color, dark) : Kirigami.Theme.alternateBackgroundColor
     radius: Kirigami.Units.smallSpacing * 2
     border.width: 1
     border.color: colored ? (dark ? Qt.lighter(color, 1.4) : Qt.darker(color, 1.15)) : Qt.alpha(Kirigami.Theme.textColor, 0.2)
@@ -50,6 +56,15 @@ Rectangle {
             }
         }
         return ""
+    }
+
+    NoteBackground {
+        anchors.fill: parent
+        anchors.margins: card.border.width
+        background: card.note.background || "NONE"
+        dark: card.dark
+        vm: card.vm
+        radius: card.radius - card.border.width
     }
 
     ColumnLayout {

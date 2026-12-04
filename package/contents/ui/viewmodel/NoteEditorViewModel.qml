@@ -31,6 +31,9 @@ QtObject {
     readonly property bool trashed: note !== null && note.trashed
     readonly property var colors: note !== null && notes.capabilities(note.accountKey)
                                   ? notes.capabilities(note.accountKey).colors : []
+    readonly property var backgrounds: note !== null && notes.capabilities(note.accountKey)
+                                       && notes.capabilities(note.accountKey).backgrounds
+                                       ? notes.capabilities(note.accountKey).backgrounds : []
     readonly property bool nestedItems: note !== null && !!notes.capabilities(note.accountKey)
                                         && !!notes.capabilities(note.accountKey).nestedItems
 
@@ -101,6 +104,7 @@ QtObject {
     function setTitle(text) { _change("title", function (n) { n.title = text }) }
     function setText(text) { _change("text", function (n) { n.text = text }) }
     function setColor(name) { _change("", function (n) { n.color = name }) }
+    function setBackground(name) { _change("", function (n) { n.background = name }) }
     function togglePinned() { _change("", function (n) { n.pinned = !n.pinned }) }
     function setArchived(archived) { _change("", function (n) { n.archived = !!archived }) }
     // Switches one label of the note on or off (single-category providers keep at most one).

@@ -744,6 +744,7 @@ Item {
 
                             NoteCard {
                                 id: card
+                                vm: view.vm
                                 y: slot.shift
                                 Behavior on y {
                                     enabled: dragLayer.active
@@ -826,6 +827,9 @@ Item {
         readonly property bool inTrash: note !== null && note.trashed
         readonly property var colors: note !== null && view.vm.capabilities(note.accountKey)
                                       ? view.vm.capabilities(note.accountKey).colors : []
+        readonly property var backgrounds: note !== null && view.vm.capabilities(note.accountKey)
+                                           && view.vm.capabilities(note.accountKey).backgrounds
+                                           ? view.vm.capabilities(note.accountKey).backgrounds : []
 
         // The menu is a window of its own (native look, shadow); it opens at the pointer.
         function openFor(n, url, item, position) {
@@ -858,8 +862,8 @@ Item {
             onClicked: view.vm.setPinned(noteMenu.note.key, !noteMenu.note.pinned)
         }
         PlasmaExtras.MenuItem {
-            visible: !noteMenu.inTrash && noteMenu.colors.length > 0
-            text: tr.i18n("Color…")
+            visible: !noteMenu.inTrash && (noteMenu.colors.length > 0 || noteMenu.backgrounds.length > 0)
+            text: noteMenu.backgrounds.length > 0 ? tr.i18n("Color and background…") : tr.i18n("Color…")
             icon: "color-management"
             onClicked: colorPopup.openFor(noteMenu.note)
         }
@@ -909,11 +913,20 @@ Item {
         }
 
         contentItem: ColorPicker {
+            vm: view.vm
             colors: colorPopup.note !== null && view.vm.capabilities(colorPopup.note.accountKey)
                     ? view.vm.capabilities(colorPopup.note.accountKey).colors : []
             current: colorPopup.note !== null ? colorPopup.note.color : "DEFAULT"
+            backgrounds: colorPopup.note !== null && view.vm.capabilities(colorPopup.note.accountKey)
+                         && view.vm.capabilities(colorPopup.note.accountKey).backgrounds
+                         ? view.vm.capabilities(colorPopup.note.accountKey).backgrounds : []
+            currentBackground: colorPopup.note !== null ? (colorPopup.note.background || "NONE") : "NONE"
             onPicked: name => {
                 view.vm.setColor(colorPopup.note.key, name)
+                colorPopup.close()
+            }
+            onPickedBackground: name => {
+                view.vm.setBackground(colorPopup.note.key, name)
                 colorPopup.close()
             }
         }

@@ -92,6 +92,33 @@ TestCase {
         compare(notes[2].color, "DEFAULT")
     }
 
+    // Keep's gallery pictures: {name, origin: "gallery"}; anything else is no picture, and the color stays.
+    function test_backgroundComesFromTheGalleryOnly() {
+        var s = Nodes.createState()
+        Nodes.applyChanges(s, { toVersion: "v1", nodes: [
+            node({ id: "g", type: "NOTE", sortValue: "50", color: "GREEN", background: { name: "groceries", origin: "gallery" } }),
+            node({ id: "r", type: "NOTE", sortValue: "40", background: { name: "recipes", origin: "gallery" } }),
+            node({ id: "none", type: "NOTE", sortValue: "30", background: { name: "default", origin: "none" } }),
+            node({ id: "missing", type: "NOTE", sortValue: "20" }),
+            node({ id: "unknown", type: "NOTE", sortValue: "10", background: { name: "space", origin: "gallery" } })
+        ] })
+        var by = {}
+        Nodes.buildNotes(s).forEach(function (n) { by[n.id] = n })
+        compare(by.g.background, "GROCERIES")
+        compare(by.g.color, "GREEN")
+        compare(by.r.background, "RECIPES")
+        compare(by.none.background, "NONE")
+        compare(by.missing.background, "NONE")
+        compare(by.unknown.background, "NONE")
+        compare(Nodes.BACKGROUNDS[0], "NONE")
+    }
+
+    function test_backgroundField() {
+        compare(JSON.stringify(Nodes.backgroundField("GROCERIES")), JSON.stringify({ name: "groceries", origin: "gallery" }))
+        compare(JSON.stringify(Nodes.backgroundField("NONE")), JSON.stringify({ name: "default", origin: "none" }))
+        compare(JSON.stringify(Nodes.backgroundField("NO_SUCH")), JSON.stringify({ name: "default", origin: "none" }))
+    }
+
     function test_buildNotes_textNote() {
         var s = Nodes.createState()
         Nodes.applyChanges(s, sampleResponse())

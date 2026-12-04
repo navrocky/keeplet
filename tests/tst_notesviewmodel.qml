@@ -801,6 +801,36 @@ TestCase {
         compare(copy.color, "DEFAULT")
     }
 
+    function test_setBackgroundSavesIt() {
+        var c = make([entry(keepAcc, { data: personalData() })])
+        tryVerify(function () { return c.vm.loaded })
+        verify(c.vm.setBackground("fake:me@x/a", "GROCERIES"))
+        compare(c.vm.noteByKey("fake:me@x/a").background, "GROCERIES")
+        verify(c.vm.setBackground("fake:me@x/a", "NONE"))
+        compare(c.vm.noteByKey("fake:me@x/a").background, "NONE")
+    }
+
+    function test_pictureSourceGoesThroughTheCache() {
+        var c = make([entry(keepAcc, { data: personalData() })])
+        tryVerify(function () { return c.vm.loaded })
+        compare(c.vm.pictureSource("https://example.org/a.svg"), "https://example.org/a.svg")   // no cache: as is
+        var asked = []
+        c.vm.pictures = { version: 3, source: function (u) { asked.push(u); return "data:x" } }
+        compare(c.vm.picturesVersion, 3)
+        compare(c.vm.pictureSource("https://example.org/a.svg"), "data:x")
+        compare(asked.join(), "https://example.org/a.svg")
+    }
+
+    function test_transferDropsABackgroundTheTargetLacks() {
+        var personal = personalData()
+        personal.notes.push(note("p", { title: "Pictured", background: "GROCERIES" }))
+        var c = make([entry(keepAcc, { data: personal }),
+                      entryCaps(workAcc, { data: workData() }, { backgrounds: [] })])
+        tryVerify(function () { return c.vm.noteByKey("fake:me@x/p") !== null })
+        var copy = c.vm.noteByKey(c.vm.transferNote("fake:me@x/p", "account:fake:work", false))
+        compare(copy.background, "NONE")
+    }
+
     function test_singleCategoryProviderReplacesTheLabel() {
         var data = personalData()
         data.labels.push({ id: "L2", name: "Home" })

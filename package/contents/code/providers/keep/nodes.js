@@ -18,6 +18,27 @@ var NEVER_PREFIX = "1970-01-01"
 var COLORS = ["DEFAULT", "RED", "ORANGE", "YELLOW", "GREEN", "TEAL", "BLUE",
               "CERULEAN", "PURPLE", "PINK", "BROWN", "GRAY"]
 
+// Background pictures (Keep's gallery), in Keep's order; "NONE" = no picture. The server's names are the
+// lower-case ones: {name: "groceries", origin: "gallery"}; no picture is {name: "default", origin: "none"}.
+var BACKGROUNDS = ["NONE", "GROCERIES", "FOOD", "MUSIC", "RECIPES", "NOTES", "PLACES", "TRAVEL", "VIDEO",
+                   "CELEBRATION"]
+
+// Background name of a raw top-level node; "NONE" for none, a missing field or a picture we don't know.
+function backgroundOf(raw) {
+    var b = raw.background
+    if (!b || b.origin !== "gallery" || typeof b.name !== "string")
+        return "NONE"
+    var name = b.name.toUpperCase()
+    return name !== "NONE" && BACKGROUNDS.indexOf(name) >= 0 ? name : "NONE"
+}
+
+// The raw `background` field for a background name.
+function backgroundField(name) {
+    return name && name !== "NONE" && BACKGROUNDS.indexOf(name) >= 0
+        ? { name: name.toLowerCase(), origin: "gallery" }
+        : { name: "default", origin: "none" }
+}
+
 function createState() {
     return { version: "", nodes: {}, labels: {}, dirty: {}, labelsDirty: {}, rev: 0 }
 }
@@ -187,6 +208,7 @@ function _buildNote(raw, children, state) {
         items: items,
         images: _images(kids),
         color: COLORS.indexOf(raw.color) >= 0 ? raw.color : "DEFAULT",
+        background: backgroundOf(raw),
         pinned: !!raw.isPinned,
         archived: !!raw.isArchived,
         trashed: isSet(ts.trashed),
