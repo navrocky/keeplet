@@ -45,6 +45,8 @@ directory and opens it with `plasmawindowed`. Re-run after each QML change.
   - `tst_nodes`, `tst_keepapi`, `tst_gauth`, `tst_util`, `tst_workspace`, `tst_migration` — Model.
   - `tst_providers` — provider contract, Keep session on a fake transport, fake provider.
   - `tst_notesviewmodel`, `tst_accountsviewmodel` — ViewModels with fake sessions, cache and service.
+  - `tst_translations` — catalogs against `tests/i18n_strings.js` (regenerate it with `scripts/i18n-extract.pl`
+    after changing texts), plural rules, language choice.
   - Fixtures are hand-made and anonymized; never commit real notes.
 - UI tests with synthetic mouse events on the real screens (`tests-ui/`, needs the Plasma QML modules on this
   machine; not run by `build.sh`): `scripts/test-ui.sh`.

@@ -7,11 +7,13 @@ import org.kde.plasma.extras as PlasmaExtras
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasmoid
 import "links.js" as Links
+import "../i18n"
 
 // Notes screen. Presentation only: reads and commands go through the ViewModels.
 // The root is a plain Item: the drag layer must be a sibling of the layout, never a child of it.
 Item {
     id: view
+    Translator { id: tr }
 
     required property var vm          // NotesViewModel
     required property var accountsVm  // AccountsViewModel
@@ -30,11 +32,11 @@ Item {
     function errorText(error) {
         var who = view.accountsVm.multiAccount ? error.displayName + ": " : ""
         switch (error.kind) {
-        case "network": return who + i18n("Can't reach the service. Showing saved notes.")
-        case "auth": return who + i18n("The saved session is no longer valid. Please sign in again.")
-        case "storage": return who + i18n("The stored notes could not be read. Editing is disabled to protect them.")
-        case "unauthorized": return who + i18n("The service refused the session. Try again in a moment.")
-        default: return who + i18n("Sync failed: %1", error.detail)
+        case "network": return who + tr.i18n("Can't reach the service. Showing saved notes.")
+        case "auth": return who + tr.i18n("The saved session is no longer valid. Please sign in again.")
+        case "storage": return who + tr.i18n("The stored notes could not be read. Editing is disabled to protect them.")
+        case "unauthorized": return who + tr.i18n("The service refused the session. Try again in a moment.")
+        default: return who + tr.i18n("Sync failed: %1", error.detail)
         }
     }
 
@@ -42,12 +44,12 @@ Item {
         if (!action)
             return ""
         switch (action.kind) {
-        case "trashed": return i18n("Note moved to the trash.")
-        case "archived": return i18n("Note archived.")
-        case "unarchived": return i18n("Note unarchived.")
-        case "labeled": return i18n("Added to \u201c%1\u201d.", action.label)
-        case "unlabeled": return i18n("Removed from all labels.")
-        case "moved": return i18n("Note moved.")
+        case "trashed": return tr.i18n("Note moved to the trash.")
+        case "archived": return tr.i18n("Note archived.")
+        case "unarchived": return tr.i18n("Note unarchived.")
+        case "labeled": return tr.i18n("Added to \u201c%1\u201d.", action.label)
+        case "unlabeled": return tr.i18n("Removed from all labels.")
+        case "moved": return tr.i18n("Note moved.")
         default: return ""
         }
     }
@@ -66,7 +68,7 @@ Item {
             if (items[j].text && items[j].text.trim() !== "")
                 return items[j].text.trim()
         }
-        return i18n("Untitled note")
+        return tr.i18n("Untitled note")
     }
 
     // --- drag of a note onto a group: the ghost follows the pointer, groups accept the drop
@@ -254,7 +256,7 @@ Item {
         text: view.noticeText
         actions: [
             Kirigami.Action {
-                text: i18n("Undo")
+                text: tr.i18n("Undo")
                 icon.name: "edit-undo"
                 onTriggered: view.vm.undoLast()
             }
@@ -273,13 +275,13 @@ Item {
                 visible: view.vm.railVisible
                 icon.name: view.vm.railCollapsed ? "sidebar-expand" : "sidebar-collapse"
                 onClicked: view.vm.railCollapsed = !view.vm.railCollapsed
-                PlasmaComponents.ToolTip.text: view.vm.railCollapsed ? i18n("Show group names") : i18n("Collapse groups")
+                PlasmaComponents.ToolTip.text: view.vm.railCollapsed ? tr.i18n("Show group names") : tr.i18n("Collapse groups")
                 PlasmaComponents.ToolTip.visible: hovered
             }
 
             PlasmaExtras.SearchField {
                 Layout.fillWidth: true
-                placeholderText: i18n("Search notes")
+                placeholderText: tr.i18n("Search notes")
                 onTextChanged: view.vm.searchText = text
             }
 
@@ -288,18 +290,18 @@ Item {
                 icon.name: "list-add"
                 enabled: view.vm.canCreate
                 onClicked: { addMenu.visualParent = addButton; addMenu.openRelative() }
-                PlasmaComponents.ToolTip.text: i18n("New note")
+                PlasmaComponents.ToolTip.text: tr.i18n("New note")
                 PlasmaComponents.ToolTip.visible: hovered
 
                 PlasmaExtras.Menu {
                     id: addMenu
                     PlasmaExtras.MenuItem {
-                        text: i18n("New note")
+                        text: tr.i18n("New note")
                         icon: "document-new"
                         onClicked: view.vm.openNewNote("NOTE")
                     }
                     PlasmaExtras.MenuItem {
-                        text: i18n("New list")
+                        text: tr.i18n("New list")
                         icon: "view-list-details"
                         onClicked: view.vm.openNewNote("LIST")
                     }
@@ -313,7 +315,7 @@ Item {
                     if (!view.vm.syncing)
                         view.vm.refresh()
                 }
-                PlasmaComponents.ToolTip.text: i18n("Sync now")
+                PlasmaComponents.ToolTip.text: tr.i18n("Sync now")
                 PlasmaComponents.ToolTip.visible: hovered
 
                 // The icon turns while a sync runs; nothing is added to the layout, so the list never jumps.
@@ -340,14 +342,14 @@ Item {
                     id: menu
 
                     PlasmaExtras.MenuItem {
-                        text: i18n("Settings…")
+                        text: tr.i18n("Settings…")
                         icon: "configure"
                         onClicked: view.openSettings()
                     }
                     PlasmaExtras.MenuItem {
                         visible: !!view.updateVm
                         enabled: !!view.updateVm && view.updateVm.checkResult !== "checking"
-                        text: i18n("Check for updates")
+                        text: tr.i18n("Check for updates")
                         icon: "update-none"
                         onClicked: view.updateVm.checkNow()
                     }
@@ -360,20 +362,20 @@ Item {
             type: Kirigami.MessageType.Information
             visible: !!view.analyticsVm && view.analyticsVm.askConsent
             showCloseButton: false
-            text: i18n("Help improve Keeplet by sending anonymous usage statistics? Note contents and account details are never sent. You can change this in the settings.")
+            text: tr.i18n("Help improve Keeplet by sending anonymous usage statistics? Note contents and account details are never sent. You can change this in the settings.")
             actions: [
                 Kirigami.Action {
-                    text: i18n("Allow")
+                    text: tr.i18n("Allow")
                     icon.name: "dialog-ok"
                     onTriggered: view.analyticsVm.allow()
                 },
                 Kirigami.Action {
-                    text: i18n("No, thanks")
+                    text: tr.i18n("No, thanks")
                     icon.name: "dialog-cancel"
                     onTriggered: view.analyticsVm.decline()
                 },
                 Kirigami.Action {
-                    text: i18n("What is sent")
+                    text: tr.i18n("What is sent")
                     icon.name: "help-about"
                     onTriggered: Qt.openUrlExternally("https://github.com/navrocky/keeplet/blob/main/docs/analytics.md")
                 }
@@ -389,32 +391,32 @@ Item {
             showCloseButton: false
             text: !view.updateVm ? ""
                   : view.updateVm.installed
-                    ? i18n("Keeplet %1 is installed. It starts after Plasma is restarted or on the next login.", view.updateVm.latestVersion)
-                    : i18n("Keeplet %1 is out.", view.updateVm.latestVersion)
+                    ? tr.i18n("Keeplet %1 is installed. It starts after Plasma is restarted or on the next login.", view.updateVm.latestVersion)
+                    : tr.i18n("Keeplet %1 is out.", view.updateVm.latestVersion)
             actions: view.updateVm && view.updateVm.installed ? [hideAction]
                                                               : [updateAction, whatsNewAction, laterAction]
 
             Kirigami.Action {
                 id: updateAction
-                text: i18n("Update…")
+                text: tr.i18n("Update…")
                 icon.name: "update-none"
                 onTriggered: updateInstaller.open()
             }
             Kirigami.Action {
                 id: whatsNewAction
-                text: i18n("What's new")
+                text: tr.i18n("What's new")
                 icon.name: "help-about"
                 onTriggered: Qt.openUrlExternally(view.updateVm.storeUrl)
             }
             Kirigami.Action {
                 id: laterAction
-                text: i18n("Not now")
+                text: tr.i18n("Not now")
                 icon.name: "dialog-cancel"
                 onTriggered: view.updateVm.dismiss()
             }
             Kirigami.Action {
                 id: hideAction
-                text: i18n("Hide")
+                text: tr.i18n("Hide")
                 icon.name: "dialog-close"
                 onTriggered: view.updateVm.dismiss()
             }
@@ -433,15 +435,15 @@ Item {
                   : Kirigami.MessageType.Information
             visible: result !== ""
             showCloseButton: false
-            text: result === "checking" ? i18n("Checking for updates…")
-                  : result === "upToDate" ? i18n("Keeplet %1 is the latest version.", view.updateVm.currentVersion)
-                  : result === "failed" ? i18n("Could not reach the KDE Store. Try again later.")
+            text: result === "checking" ? tr.i18n("Checking for updates…")
+                  : result === "upToDate" ? tr.i18n("Keeplet %1 is the latest version.", view.updateVm.currentVersion)
+                  : result === "failed" ? tr.i18n("Could not reach the KDE Store. Try again later.")
                   : ""
             actions: result === "checking" ? [] : [checkHideAction]
 
             Kirigami.Action {
                 id: checkHideAction
-                text: i18n("Hide")
+                text: tr.i18n("Hide")
                 icon.name: "dialog-close"
                 onTriggered: view.updateVm.dismissCheckResult()
             }
@@ -460,7 +462,7 @@ Item {
 
                 Kirigami.Action {
                     id: signInAction
-                    text: i18n("Open Settings")
+                    text: tr.i18n("Open Settings")
                     onTriggered: view.openSettings()
                 }
             }
@@ -487,12 +489,12 @@ Item {
             PlasmaComponents.Label {
                 Layout.fillWidth: true
                 opacity: 0.7
-                text: i18n("Notes in the trash can be restored or deleted for good.")
+                text: tr.i18n("Notes in the trash can be restored or deleted for good.")
                 wrapMode: Text.Wrap
             }
             PlasmaComponents.Button {
                 icon.name: "edit-delete"
-                text: i18n("Empty trash")
+                text: tr.i18n("Empty trash")
                 onClicked: confirmEmpty.open()
             }
         }
@@ -788,9 +790,9 @@ Item {
                             wrapMode: Text.Wrap
                             opacity: 0.7
                             visible: list.count === 0 && !view.vm.syncing
-                            text: !view.vm.loaded ? i18n("Nothing here yet.")
-                                  : view.vm.searchText !== "" ? i18n("No notes match your search.")
-                                  : i18n("No notes.")
+                            text: !view.vm.loaded ? tr.i18n("Nothing here yet.")
+                                  : view.vm.searchText !== "" ? tr.i18n("No notes match your search.")
+                                  : tr.i18n("No notes.")
                         }
                     }
                 }
@@ -833,58 +835,58 @@ Item {
 
         PlasmaExtras.MenuItem {
             visible: noteMenu.link !== ""
-            text: noteMenu.linkKind === "phone" ? i18n("Call")
-                : noteMenu.linkKind === "email" ? i18n("Send e-mail") : i18n("Open link")
+            text: noteMenu.linkKind === "phone" ? tr.i18n("Call")
+                : noteMenu.linkKind === "email" ? tr.i18n("Send e-mail") : tr.i18n("Open link")
             icon: noteMenu.linkKind === "phone" ? "call-start"
                 : noteMenu.linkKind === "email" ? "mail-message-new" : "internet-web-browser"
             onClicked: Qt.openUrlExternally(noteMenu.link)
         }
         PlasmaExtras.MenuItem {
             visible: noteMenu.link !== ""
-            text: noteMenu.linkKind === "phone" ? i18n("Copy phone number")
-                : noteMenu.linkKind === "email" ? i18n("Copy e-mail address") : i18n("Copy link address")
+            text: noteMenu.linkKind === "phone" ? tr.i18n("Copy phone number")
+                : noteMenu.linkKind === "email" ? tr.i18n("Copy e-mail address") : tr.i18n("Copy link address")
             icon: "edit-copy"
             onClicked: view.copyToClipboard(Links.address(noteMenu.link))
         }
         PlasmaExtras.MenuItem { separator: true; visible: noteMenu.link !== "" }
         PlasmaExtras.MenuItem {
             visible: !noteMenu.inTrash
-            text: noteMenu.note !== null && noteMenu.note.pinned ? i18n("Unpin") : i18n("Pin")
+            text: noteMenu.note !== null && noteMenu.note.pinned ? tr.i18n("Unpin") : tr.i18n("Pin")
             icon: "pin"
             onClicked: view.vm.setPinned(noteMenu.note.key, !noteMenu.note.pinned)
         }
         PlasmaExtras.MenuItem {
             visible: !noteMenu.inTrash && noteMenu.colors.length > 0
-            text: i18n("Color…")
+            text: tr.i18n("Color…")
             icon: "color-management"
             onClicked: colorPopup.openFor(noteMenu.note)
         }
         PlasmaExtras.MenuItem {
-            text: i18n("Copy as text")
+            text: tr.i18n("Copy as text")
             icon: "edit-copy"
-            onClicked: view.copyToClipboard(view.vm.noteText(noteMenu.note.key, { open: i18n("Not done:"), done: i18n("Done:") }))
+            onClicked: view.copyToClipboard(view.vm.noteText(noteMenu.note.key, { open: tr.i18n("Not done:"), done: tr.i18n("Done:") }))
         }
         PlasmaExtras.MenuItem {
             visible: !noteMenu.inTrash
-            text: noteMenu.note !== null && noteMenu.note.archived ? i18n("Unarchive") : i18n("Archive")
+            text: noteMenu.note !== null && noteMenu.note.archived ? tr.i18n("Unarchive") : tr.i18n("Archive")
             icon: "archive-insert"
             onClicked: view.vm.archiveNote(noteMenu.note.key, !noteMenu.note.archived)
         }
         PlasmaExtras.MenuItem {
             visible: !noteMenu.inTrash
-            text: i18n("Move to trash")
+            text: tr.i18n("Move to trash")
             icon: "user-trash"
             onClicked: view.vm.trashNote(noteMenu.note.key)
         }
         PlasmaExtras.MenuItem {
             visible: noteMenu.inTrash
-            text: i18n("Restore")
+            text: tr.i18n("Restore")
             icon: "edit-undo"
             onClicked: view.vm.restoreNote(noteMenu.note.key)
         }
         PlasmaExtras.MenuItem {
             visible: noteMenu.inTrash
-            text: i18n("Delete forever…")
+            text: tr.i18n("Delete forever…")
             icon: "edit-delete"
             onClicked: confirmDelete.openFor(noteMenu.note)
         }
@@ -921,7 +923,7 @@ Item {
         parent: view
         anchors.centerIn: parent
         modal: true
-        title: i18n("Delete forever?")
+        title: tr.i18n("Delete forever?")
         width: Math.min(view.width - Kirigami.Units.gridUnit * 2, Kirigami.Units.gridUnit * 20)
         standardButtons: QQC2.Dialog.Yes | QQC2.Dialog.No
         function openFor(n) {
@@ -935,7 +937,7 @@ Item {
                 id: deleteMessage
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: i18n("This note will be deleted permanently and can't be restored.")
+                text: tr.i18n("This note will be deleted permanently and can't be restored.")
             }
         }
         onAccepted: view.vm.deleteForever(note.key)
@@ -946,7 +948,7 @@ Item {
         parent: view
         anchors.centerIn: parent
         modal: true
-        title: i18n("Empty trash?")
+        title: tr.i18n("Empty trash?")
         width: Math.min(view.width - Kirigami.Units.gridUnit * 2, Kirigami.Units.gridUnit * 20)
         standardButtons: QQC2.Dialog.Yes | QQC2.Dialog.No
         // The label gets the dialog's (fixed) width first, so its height can't feed back into the width.
@@ -956,7 +958,7 @@ Item {
                 id: emptyMessage
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: i18n("All notes in the trash will be deleted permanently and can't be restored.")
+                text: tr.i18n("All notes in the trash will be deleted permanently and can't be restored.")
             }
         }
         onAccepted: view.vm.emptyTrash()

@@ -3,11 +3,13 @@ import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.extras as PlasmaExtras
+import "../i18n"
 
 // Left rail: account switcher (several accounts only) and groups. Collapses to icons.
 // Presentation only: the item list, counts and selection live in NotesViewModel.
 Item {
     id: rail
+    Translator { id: tr }
 
     required property var vm
     property bool multiAccount: false
@@ -35,12 +37,12 @@ Item {
     // Names of built-in groups are user-facing text, derived from the item kind.
     function groupName(item) {
         if (item.type === "addLabel")
-            return i18n("New label\u2026")
+            return tr.i18n("New label\u2026")
         switch (item.kind) {
-        case "all": return i18n("All notes")
-        case "unlabeled": return i18n("No label")
-        case "archive": return i18n("Archive")
-        case "trash": return i18n("Trash")
+        case "all": return tr.i18n("All notes")
+        case "unlabeled": return tr.i18n("No label")
+        case "archive": return tr.i18n("Archive")
+        case "trash": return tr.i18n("Trash")
         default: return item.name
         }
     }
@@ -52,7 +54,7 @@ Item {
         var isRename = kind === "rename"
         rail._target = { kind: kind, accountKey: item.accountKey, labelKey: isRename ? item.key.substring("label:".length) : "",
                          labelId: isRename ? item.key.substring(item.key.indexOf("|") + 1) : "", name: item.name || "" }
-        nameDialog.title = isRename ? i18n("Rename label") : i18n("New label")
+        nameDialog.title = isRename ? tr.i18n("Rename label") : tr.i18n("New label")
         nameDialog.initialName = isRename ? item.name : ""
         nameDialog.check = function (name) {
             return rail.vm.labelNameError(rail._target.accountKey, name, rail._target.labelId)
@@ -62,7 +64,7 @@ Item {
 
     function _askDelete(item) {
         rail._target = { kind: "delete", accountKey: item.accountKey, labelKey: item.key.substring("label:".length), name: item.name }
-        deleteDialog.message = i18n("Delete the label \u201c%1\u201d? The notes stay, they just lose this label.", item.name)
+        deleteDialog.message = tr.i18n("Delete the label \u201c%1\u201d? The notes stay, they just lose this label.", item.name)
         deleteDialog.open()
     }
 
@@ -80,8 +82,8 @@ Item {
     LabelNameDialog {
         id: deleteDialog
         showInput: false
-        title: i18n("Delete label")
-        okText: i18n("Delete")
+        title: tr.i18n("Delete label")
+        okText: tr.i18n("Delete")
         onSubmitted: rail.vm.deleteLabel(rail._target.labelKey)
     }
 
@@ -93,16 +95,16 @@ Item {
         PlasmaExtras.MenuItem {
             enabled: false
             icon: labelMenu.item ? labelMenu.item.providerIcon : ""
-            text: labelMenu.item ? i18n("%1 (%2)", labelMenu.item.accountName, labelMenu.item.providerName) : ""
+            text: labelMenu.item ? tr.i18n("%1 (%2)", labelMenu.item.accountName, labelMenu.item.providerName) : ""
         }
         PlasmaExtras.MenuItem { separator: true }
         PlasmaExtras.MenuItem {
-            text: i18n("Rename\u2026")
+            text: tr.i18n("Rename\u2026")
             icon: "edit-rename"
             onClicked: rail._askName("rename", labelMenu.item)
         }
         PlasmaExtras.MenuItem {
-            text: i18n("Delete\u2026")
+            text: tr.i18n("Delete\u2026")
             icon: "edit-delete"
             onClicked: rail._askDelete(labelMenu.item)
         }
@@ -130,7 +132,7 @@ Item {
                     text: modelData.key === "" ? "" : modelData.name.charAt(0).toUpperCase()
                     display: modelData.key === "" ? QQC2.AbstractButton.IconOnly : QQC2.AbstractButton.TextOnly
                     onClicked: rail.vm.selectAccount(modelData.key)
-                    QQC2.ToolTip.text: modelData.key === "" ? i18n("All accounts") : modelData.name
+                    QQC2.ToolTip.text: modelData.key === "" ? tr.i18n("All accounts") : modelData.name
                     QQC2.ToolTip.visible: hovered
                 }
             }
@@ -264,7 +266,7 @@ Item {
                         Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium + Kirigami.Units.smallSpacing * 2
                         Layout.preferredWidth: Layout.preferredHeight
                         onClicked: rail._askName("create", row.modelData)
-                        QQC2.ToolTip.text: i18n("New label\u2026")
+                        QQC2.ToolTip.text: tr.i18n("New label\u2026")
                         QQC2.ToolTip.visible: hovered
                         QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                     }

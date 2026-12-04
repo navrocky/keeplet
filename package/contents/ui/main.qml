@@ -7,16 +7,18 @@ import org.kde.kirigami as Kirigami
 import "viewmodel"
 import "views"
 import "services"
+import "i18n"
 
 PlasmoidItem {
     id: root
+    Translator { id: tr }
 
     // The packaged icon (art/ has the sources). metadata.json names the same file as "/icons/keeplet.svg" (relative to
     // contents/, understood by the widget explorer), but the applet keeps that string as is, so set a real URL here.
     Plasmoid.icon: Qt.resolvedUrl("../icons/keeplet.svg")
     toolTipSubText: accountsVm.signedIn
                     ? accountsVm.accounts.map(function (a) { return a.displayName }).join(", ")
-                    : i18n("Not signed in")
+                    : tr.i18n("Not signed in")
 
     // Services: global (shared by every instance of the widget).
     LocalDb { id: localDb }
@@ -106,13 +108,13 @@ PlasmoidItem {
 
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
-            text: i18n("New note")
+            text: tr.i18n("New note")
             icon.name: "document-new"
             visible: notesVm.canCreate
             onTriggered: root.newNote("NOTE")
         },
         PlasmaCore.Action {
-            text: i18n("New list")
+            text: tr.i18n("New list")
             icon.name: "view-list-details"
             visible: notesVm.canCreate
             onTriggered: root.newNote("LIST")

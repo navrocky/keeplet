@@ -5,11 +5,13 @@ import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import QtWebEngine
 import "previewProfile.js" as PreviewProfile
+import "../i18n"
 
 // A site in a window of its own, in the profile of link previews: what the user signs in to here, previews show
 // signed in. Opened by LinkPreview ("Sign in…"); destroys itself when closed.
 Window {
     id: win
+    Translator { id: tr }
 
     required property string url
 
@@ -41,11 +43,11 @@ Window {
             QQC2.Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: i18n("Sign in to the site, then close this window: link previews will show its pages signed in.")
+                text: tr.i18n("Sign in to the site, then close this window: link previews will show its pages signed in.")
             }
             QQC2.Button {
                 icon.name: "dialog-ok"
-                text: i18n("Done")
+                text: tr.i18n("Done")
                 onClicked: win.close()
             }
         }

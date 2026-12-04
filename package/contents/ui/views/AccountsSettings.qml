@@ -2,11 +2,13 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
+import "../i18n"
 
 // Accounts page of the settings dialog: the signed-in accounts and the form to add one.
 // Presentation only: commands go through the AccountsViewModel.
 ColumnLayout {
     id: view
+    Translator { id: tr }
 
     required property var accounts   // AccountsViewModel
     // The accounts were added or removed here (the running widgets must reload them).
@@ -20,25 +22,25 @@ ColumnLayout {
     spacing: Kirigami.Units.largeSpacing
 
     function statusText(account) {
-        return account.needsSignIn ? i18n("Needs to be signed in again") : i18n("Signed in")
+        return account.needsSignIn ? tr.i18n("Needs to be signed in again") : tr.i18n("Signed in")
     }
 
     function removalText(account) {
         if (!account)
             return ""
         if (account.capabilities && account.capabilities.persistent) {
-            return i18n("Notebook “%1” and ALL its notes will be deleted from this computer. This cannot be undone.",
+            return tr.i18n("Notebook “%1” and ALL its notes will be deleted from this computer. This cannot be undone.",
                         account.displayName)
         }
-        return i18n("Sign out of %1? Its notes are kept in the service; only the data cached on this computer is removed.",
+        return tr.i18n("Sign out of %1? Its notes are kept in the service; only the data cached on this computer is removed.",
                     account.displayName)
     }
 
     Kirigami.PlaceholderMessage {
         Layout.fillWidth: true
         visible: view.accounts.accounts.length === 0 && !view.accounts.signInRequested
-        text: i18n("No accounts yet")
-        explanation: i18n("Add a Google Keep account, or a notebook that is stored only on this computer.")
+        text: tr.i18n("No accounts yet")
+        explanation: tr.i18n("Add a Google Keep account, or a notebook that is stored only on this computer.")
         icon.name: "user-identity"
     }
 
@@ -80,20 +82,20 @@ ColumnLayout {
                 checked: view.primaryAccount === row.modelData.key
                 icon.name: checked ? "starred-symbolic" : "non-starred-symbolic"
                 onClicked: view.primaryAccountPicked(checked ? row.modelData.key : "")
-                QQC2.ToolTip.text: i18n("Primary account: new notes go here and it is listed first")
+                QQC2.ToolTip.text: tr.i18n("Primary account: new notes go here and it is listed first")
                 QQC2.ToolTip.visible: hovered
             }
 
             QQC2.Button {
                 visible: row.modelData.needsSignIn
-                text: i18n("Sign In Again")
+                text: tr.i18n("Sign In Again")
                 icon.name: "view-refresh"
                 onClicked: view.accounts.requestSignIn({ providerId: row.modelData.providerId,
                                                          accountId: row.modelData.accountId })
             }
 
             QQC2.Button {
-                text: row.modelData.capabilities && row.modelData.capabilities.persistent ? i18n("Delete") : i18n("Sign Out")
+                text: row.modelData.capabilities && row.modelData.capabilities.persistent ? tr.i18n("Delete") : tr.i18n("Sign Out")
                 icon.name: row.modelData.capabilities && row.modelData.capabilities.persistent ? "edit-delete" : "system-log-out"
                 onClicked: { view._pendingRemoval = row.modelData; confirm.open() }
             }
@@ -102,7 +104,7 @@ ColumnLayout {
 
     QQC2.Button {
         visible: !view.accounts.signInRequested
-        text: i18n("Add Account…")
+        text: tr.i18n("Add Account…")
         icon.name: "list-add"
         onClicked: view.accounts.requestSignIn()
     }
@@ -124,7 +126,7 @@ ColumnLayout {
     Kirigami.PromptDialog {
         id: confirm
         title: view._pendingRemoval && view._pendingRemoval.capabilities && view._pendingRemoval.capabilities.persistent
-               ? i18n("Delete notebook") : i18n("Sign out")
+               ? tr.i18n("Delete notebook") : tr.i18n("Sign out")
         subtitle: view.removalText(view._pendingRemoval)
         standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
         onAccepted: {

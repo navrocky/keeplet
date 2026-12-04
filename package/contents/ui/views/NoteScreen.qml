@@ -5,11 +5,13 @@ import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.kirigami as Kirigami
 import "keepColors.js" as KeepColors
+import "../i18n"
 
 // The open note, full width: title, text or checklist, color, undo/redo. Presentation only; every
 // change goes through the NoteEditorViewModel. The group rail is intentionally not shown here.
 Rectangle {
     id: screen
+    Translator { id: tr }
 
     required property var vm       // NotesViewModel
     required property var editor   // NoteEditorViewModel
@@ -30,7 +32,7 @@ Rectangle {
     // "New label…" of the label picker: creates the label in the note's account and puts the note into it.
     LabelNameDialog {
         id: newLabelDialog
-        title: i18n("New label")
+        title: tr.i18n("New label")
         check: function (name) { return screen.editor.labelNameError(name) }
         onSubmitted: name => screen.editor.createLabel(name)
     }
@@ -61,7 +63,7 @@ Rectangle {
     // Hidden field used only to reach the clipboard (plain QML has no clipboard API).
     TextEdit { id: clipboard; visible: false }
     // Headings of the unchecked / checked parts of a checklist written as text.
-    readonly property var checklistHeadings: ({ open: i18n("Not done:"), done: i18n("Done:") })
+    readonly property var checklistHeadings: ({ open: tr.i18n("Not done:"), done: tr.i18n("Done:") })
     function copyText() {
         clipboard.text = editor.asText(checklistHeadings)
         clipboard.selectAll()
@@ -157,7 +159,7 @@ Rectangle {
             PlasmaComponents.ToolButton {
                 icon.name: "go-previous"
                 onClicked: screen.editor.close()
-                PlasmaComponents.ToolTip.text: i18n("Back to notes")
+                PlasmaComponents.ToolTip.text: tr.i18n("Back to notes")
                 PlasmaComponents.ToolTip.visible: hovered
             }
 
@@ -165,7 +167,7 @@ Rectangle {
                 id: titleField
                 Layout.fillWidth: true
                 text: screen.note ? screen.note.title : ""
-                placeholderText: i18n("Title")
+                placeholderText: tr.i18n("Title")
                 readOnly: !screen.editor.editable
                 font.bold: true
                 color: screen.textColor
@@ -178,7 +180,7 @@ Rectangle {
                 icon.name: "edit-undo"
                 enabled: screen.editor.canUndo
                 onClicked: screen.editor.undo()
-                PlasmaComponents.ToolTip.text: i18n("Undo")
+                PlasmaComponents.ToolTip.text: tr.i18n("Undo")
                 PlasmaComponents.ToolTip.visible: hovered
             }
 
@@ -186,7 +188,7 @@ Rectangle {
                 icon.name: "edit-redo"
                 enabled: screen.editor.canRedo
                 onClicked: screen.editor.redo()
-                PlasmaComponents.ToolTip.text: i18n("Redo")
+                PlasmaComponents.ToolTip.text: tr.i18n("Redo")
                 PlasmaComponents.ToolTip.visible: hovered
             }
 
@@ -205,7 +207,7 @@ Rectangle {
                             screen.editor.convertToText(screen.checklistHeadings)
                         checked = Qt.binding(() => !screen.isList)
                     }
-                    PlasmaComponents.ToolTip.text: i18n("Text note")
+                    PlasmaComponents.ToolTip.text: tr.i18n("Text note")
                     PlasmaComponents.ToolTip.visible: hovered
                 }
 
@@ -219,7 +221,7 @@ Rectangle {
                             screen.editor.convertToList(screen.checklistHeadings)
                         checked = Qt.binding(() => screen.isList)
                     }
-                    PlasmaComponents.ToolTip.text: i18n("List")
+                    PlasmaComponents.ToolTip.text: tr.i18n("List")
                     PlasmaComponents.ToolTip.visible: hovered
                 }
             }
@@ -232,7 +234,7 @@ Rectangle {
                 onClicked: { accountMenu.items.active = true; accountMenu.visualParent = accountButton; accountMenu.openRelative() }
                 // Icon only: the account name (usually an e-mail) would squeeze the title field.
                 PlasmaComponents.ToolTip.text: screen.note && screen.note.accountName
-                                               ? i18n("Account: %1", screen.note.accountName) : i18n("Account")
+                                               ? tr.i18n("Account: %1", screen.note.accountName) : tr.i18n("Account")
                 PlasmaComponents.ToolTip.visible: hovered
 
                 PlasmaExtras.Menu {
@@ -261,7 +263,7 @@ Rectangle {
                 enabled: screen.editor.editable
                 icon.name: "tag"
                 onClicked: { labelsMenu.items.active = true; labelsMenu.visualParent = labelsButton; labelsMenu.openRelative() }
-                PlasmaComponents.ToolTip.text: i18n("Labels")
+                PlasmaComponents.ToolTip.text: tr.i18n("Labels")
                 PlasmaComponents.ToolTip.visible: hovered
 
                 PlasmaExtras.Menu {
@@ -269,7 +271,7 @@ Rectangle {
 
                     PlasmaExtras.MenuItem {
                         visible: screen.editor.canCreateLabel
-                        text: i18n("New label\u2026")
+                        text: tr.i18n("New label\u2026")
                         icon: "list-add"
                         onClicked: newLabelDialog.open()
                     }
@@ -298,7 +300,7 @@ Rectangle {
                 enabled: screen.editor.editable
                 icon.name: "color-management"
                 onClicked: colorPopup.opened ? colorPopup.close() : screen.showColors()
-                PlasmaComponents.ToolTip.text: i18n("Note color")
+                PlasmaComponents.ToolTip.text: tr.i18n("Note color")
                 PlasmaComponents.ToolTip.visible: hovered
             }
 
@@ -308,7 +310,7 @@ Rectangle {
                 checked: screen.note !== null && screen.note.pinned
                 icon.name: "pin"
                 onClicked: screen.editor.togglePinned()
-                PlasmaComponents.ToolTip.text: checked ? i18n("Unpin") : i18n("Pin")
+                PlasmaComponents.ToolTip.text: checked ? tr.i18n("Unpin") : tr.i18n("Pin")
                 PlasmaComponents.ToolTip.visible: hovered
             }
 
@@ -322,23 +324,23 @@ Rectangle {
                     id: moreMenu
 
                     PlasmaExtras.MenuItem {
-                        text: screen.note !== null && screen.note.archived ? i18n("Unarchive") : i18n("Archive")
+                        text: screen.note !== null && screen.note.archived ? tr.i18n("Unarchive") : tr.i18n("Archive")
                         icon: "archive-insert"
                         onClicked: screen.editor.setArchived(!(screen.note !== null && screen.note.archived))
                     }
                     PlasmaExtras.MenuItem {
-                        text: i18n("Copy as text")
+                        text: tr.i18n("Copy as text")
                         icon: "edit-copy"
                         onClicked: screen.copyText()
                     }
                     PlasmaExtras.MenuItem {
-                        text: i18n("Clear completed items")
+                        text: tr.i18n("Clear completed items")
                         icon: "edit-clear-all"
                         visible: screen.editor.hasDone
                         onClicked: list.structural(function () { screen.editor.clearDone() })
                     }
                     PlasmaExtras.MenuItem {
-                        text: i18n("Move to trash")
+                        text: tr.i18n("Move to trash")
                         icon: "user-trash"
                         onClicked: screen.editor.trash()
                     }
@@ -350,15 +352,15 @@ Rectangle {
             Layout.fillWidth: true
             visible: screen.editor.trashed
             type: Kirigami.MessageType.Information
-            text: i18n("This note is in the trash.")
+            text: tr.i18n("This note is in the trash.")
             actions: [
                 Kirigami.Action {
-                    text: i18n("Restore")
+                    text: tr.i18n("Restore")
                     icon.name: "edit-undo"
                     onTriggered: screen.editor.restore()
                 },
                 Kirigami.Action {
-                    text: screen.confirmDelete ? i18n("Click again to delete forever") : i18n("Delete forever")
+                    text: screen.confirmDelete ? tr.i18n("Click again to delete forever") : tr.i18n("Delete forever")
                     icon.name: "edit-delete"
                     onTriggered: {
                         if (screen.confirmDelete) {
@@ -387,7 +389,7 @@ Rectangle {
                     Layout.minimumHeight: Kirigami.Units.gridUnit * 6
                     visible: !screen.isList
                     text: screen.note && !screen.isList ? screen.note.text : ""
-                    placeholderText: i18n("Note")
+                    placeholderText: tr.i18n("Note")
                     readOnly: !screen.editor.editable
                     wrapMode: TextEdit.Wrap
                     color: screen.textColor
@@ -885,7 +887,7 @@ Rectangle {
                                         anchors.centerIn: parent
                                         icon.name: "edit-delete"
                                         onClicked: list.structural(function () { screen.editor.removeItem(row.index) })
-                                        PlasmaComponents.ToolTip.text: i18n("Remove item")
+                                        PlasmaComponents.ToolTip.text: tr.i18n("Remove item")
                                         PlasmaComponents.ToolTip.visible: hovered
                                     }
                                 }
@@ -919,7 +921,7 @@ Rectangle {
                                     }
                                     PlasmaComponents.Label {
                                         Layout.fillWidth: true
-                                        text: i18n("Done (%1)", list.doneCount)
+                                        text: tr.i18n("Done (%1)", list.doneCount)
                                         color: screen.textColor
                                         elide: Text.ElideRight
                                     }
@@ -931,7 +933,7 @@ Rectangle {
                                 visible: screen.editor.editable
                                 icon.name: "edit-clear-all"
                                 onClicked: list.structural(function () { screen.editor.clearDone() })
-                                PlasmaComponents.ToolTip.text: i18n("Clear completed items")
+                                PlasmaComponents.ToolTip.text: tr.i18n("Clear completed items")
                                 PlasmaComponents.ToolTip.visible: hovered
                             }
                         }
@@ -941,7 +943,7 @@ Rectangle {
                 PlasmaComponents.Button {
                     visible: screen.isList && screen.editor.editable
                     icon.name: "list-add"
-                    text: i18n("Add item")
+                    text: tr.i18n("Add item")
                     flat: true
                     onClicked: {
                         var open = screen.editor.openIndexes

@@ -3,10 +3,12 @@ import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
+import "../i18n"
 
 // Sign-in form built from the provider's credentialFields. Presentation only.
 ColumnLayout {
     id: view
+    Translator { id: tr }
 
     required property var accounts   // AccountsViewModel
     // Inside the settings dialog: no heading, the form fits its page.
@@ -27,26 +29,26 @@ ColumnLayout {
     function errorText(code, detail) {
         switch (code) {
         case "": return ""
-        case "network": return i18n("Can't reach the service. Check your connection.")
-        case "badCredentials": return i18n("The service rejected these credentials. Get a new token and try again.")
-        case "exists": return i18n("An account with this name already exists.")
-        case "wrongAccount": return i18n("You signed in to a different account. Choose the account you are signing in again.")
-        default: return i18n("Sign-in failed: %1", detail)
+        case "network": return tr.i18n("Can't reach the service. Check your connection.")
+        case "badCredentials": return tr.i18n("The service rejected these credentials. Get a new token and try again.")
+        case "exists": return tr.i18n("An account with this name already exists.")
+        case "wrongAccount": return tr.i18n("You signed in to a different account. Choose the account you are signing in again.")
+        default: return tr.i18n("Sign-in failed: %1", detail)
         }
     }
 
     // Provider-specific instructions live here because they are user-facing text.
     function helpText(p) {
         if (p && p.id === "keep" && !view.showFields)
-            return i18n("A Google sign-in window opens. Keeplet never sees your password: it only receives a one-time token.")
+            return tr.i18n("A Google sign-in window opens. Keeplet never sees your password: it only receives a one-time token.")
         if (p && p.id === "keep") {
-            return i18n("1. Open <a href=\"%1\">accounts.google.com/EmbeddedSetup</a> in your browser and sign in.<br/>"
+            return tr.i18n("1. Open <a href=\"%1\">accounts.google.com/EmbeddedSetup</a> in your browser and sign in.<br/>"
                         + "2. Open developer tools (F12) → Application/Storage → Cookies.<br/>"
                         + "3. Copy the value of the <b>oauth_token</b> cookie and paste it below.",
                         p.signInHelpUrl)
         }
         if (p && p.id === "local")
-            return i18n("Notes are stored only on this computer. No sign-in is needed: just give the notebook a name.")
+            return tr.i18n("Notes are stored only on this computer. No sign-in is needed: just give the notebook a name.")
         return ""
     }
 
@@ -54,7 +56,7 @@ ColumnLayout {
         Layout.fillWidth: true
         level: 2
         visible: !view.embedded
-        text: view.accounts.signedIn ? i18n("Add an account") : i18n("Sign in")
+        text: view.accounts.signedIn ? tr.i18n("Add an account") : tr.i18n("Sign in")
         wrapMode: Text.Wrap
     }
 
@@ -99,7 +101,7 @@ ColumnLayout {
         visible: view.browserMode
 
         PlasmaComponents.Button {
-            text: i18n("Sign in with Google")
+            text: tr.i18n("Sign in with Google")
             icon.name: "internet-services"
             highlighted: true
             enabled: !view.accounts.busy
@@ -108,7 +110,7 @@ ColumnLayout {
 
         PlasmaComponents.Button {
             visible: view.accounts.signedIn || view.embedded
-            text: i18n("Cancel")
+            text: tr.i18n("Cancel")
             onClicked: view.accounts.cancelSignIn()
         }
 
@@ -122,7 +124,7 @@ ColumnLayout {
 
     PlasmaComponents.ToolButton {
         visible: view.browserMode
-        text: view.manual ? i18n("Hide manual sign-in") : i18n("Enter token manually")
+        text: view.manual ? tr.i18n("Hide manual sign-in") : tr.i18n("Enter token manually")
         icon.name: view.manual ? "arrow-up" : "arrow-down"
         onClicked: view.manual = !view.manual
     }
@@ -134,7 +136,7 @@ ColumnLayout {
         PlasmaComponents.TextField {
             required property var modelData
             Layout.fillWidth: true
-            placeholderText: i18n(modelData.label)
+            placeholderText: tr.i18n(modelData.label)
             // The name of the account that signs in again is fixed.
             text: !modelData.secret && view.target ? view.target.accountId : ""
             readOnly: !modelData.secret && !!view.target
@@ -155,7 +157,7 @@ ColumnLayout {
 
         PlasmaComponents.Button {
             text: view.provider && !view.provider.credentialFields.some(function (f) { return f.secret })
-                  ? i18n("Add") : i18n("Sign In")
+                  ? tr.i18n("Add") : tr.i18n("Sign In")
             icon.name: "go-next"
             enabled: !view.accounts.busy && view.provider !== null
                      && view.provider.credentialFields.every(function (f) {
@@ -173,7 +175,7 @@ ColumnLayout {
 
         PlasmaComponents.Button {
             visible: view.accounts.signedIn || view.embedded
-            text: i18n("Cancel")
+            text: tr.i18n("Cancel")
             onClicked: view.accounts.cancelSignIn()
         }
 

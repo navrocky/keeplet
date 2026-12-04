@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
+import "../i18n"
 
 // A small modal card over the widget: asks for a label name (new or renamed), or, with showInput off,
 // only asks to confirm. Presentation only: `check(name)` is the ViewModel's labelNameError
@@ -9,19 +10,20 @@ import org.kde.kirigami as Kirigami
 // It is a plain item on the window overlay, not a Popup: a Popup is clipped and slow inside the small widget window.
 Item {
     id: dialog
+    Translator { id: tr }
 
     property string title: ""
     property string message: ""
     property bool showInput: true
     property string initialName: ""
-    property string okText: i18n("OK")
+    property string okText: tr.i18n("OK")
     property var check: function (name) { return "" }
     signal submitted(string name)
 
     readonly property string error: showInput && visible ? check(field.text) : ""
 
     function errorText(code) {
-        return code === "exists" ? i18n("A label with this name already exists.") : ""
+        return code === "exists" ? tr.i18n("A label with this name already exists.") : ""
     }
 
     function open() {
@@ -102,7 +104,7 @@ Item {
                 id: field
                 Layout.fillWidth: true
                 visible: dialog.showInput
-                placeholderText: i18n("Label name")
+                placeholderText: tr.i18n("Label name")
                 onAccepted: dialog._accept()
             }
 
@@ -121,7 +123,7 @@ Item {
                 Item { Layout.fillWidth: true }
 
                 QQC2.Button {
-                    text: i18n("Cancel")
+                    text: tr.i18n("Cancel")
                     icon.name: "dialog-cancel"
                     onClicked: dialog.close()
                 }

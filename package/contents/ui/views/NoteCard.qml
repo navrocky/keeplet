@@ -4,12 +4,14 @@ import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
 import "keepColors.js" as KeepColors
 import "links.js" as Links
+import "../i18n"
 
 // One note in the list. Pure presentation: `note` is a plain object from NotesViewModel.
 // Clicks, the context menu and drags are handled by the list (NotesScreen), not here: delegates are
 // destroyed when they scroll out of view, which must never cut a drag.
 Rectangle {
     id: card
+    Translator { id: tr }
 
     required property var note
     // Show which account the note belongs to (when notes of several accounts are listed together).
@@ -110,14 +112,14 @@ Rectangle {
 
         PlasmaComponents.Label {
             visible: card.openItems.length > card.maxItems
-            text: i18np("+ %1 more item", "+ %1 more items", card.openItems.length - card.maxItems)
+            text: tr.i18np("+ %1 more item", "+ %1 more items", card.openItems.length - card.maxItems)
             color: card.textColor
             opacity: 0.7
         }
 
         PlasmaComponents.Label {
             visible: card.doneCount > 0
-            text: i18np("☑ %1 done", "☑ %1 done", card.doneCount)
+            text: tr.i18np("☑ %1 done", "☑ %1 done", card.doneCount)
             color: card.textColor
             opacity: 0.7
         }

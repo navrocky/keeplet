@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
+import "../i18n"
 
 // A preview of a web link: the page itself, scaled down, in a popup under (or above) the link. hover() is called
 // while the pointer is on a link, unhover() when it leaves; the popup opens after the pointer rests a moment and
@@ -10,6 +11,7 @@ import org.kde.kirigami as Kirigami
 // The web view is optional (LinkPreviewPage.qml is the only user of QtWebEngine): without it `available` is false.
 QQC2.Popup {
     id: popup
+    Translator { id: tr }
 
     property bool active: true                    // the user's setting
     property var pageComponent: null
@@ -153,13 +155,13 @@ QQC2.Popup {
             PlasmaComponents.ToolButton {
                 icon.name: "user-identity"
                 onClicked: popup.signIn()
-                PlasmaComponents.ToolTip.text: i18n("Sign in to this site to see its pages in previews")
+                PlasmaComponents.ToolTip.text: tr.i18n("Sign in to this site to see its pages in previews")
                 PlasmaComponents.ToolTip.visible: hovered
             }
             PlasmaComponents.ToolButton {
                 icon.name: "internet-web-browser"
                 onClicked: popup.openInBrowser()
-                PlasmaComponents.ToolTip.text: i18n("Open in browser")
+                PlasmaComponents.ToolTip.text: tr.i18n("Open in browser")
                 PlasmaComponents.ToolTip.visible: hovered
             }
         }
@@ -188,7 +190,7 @@ QQC2.Popup {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
                 visible: page.item !== null && page.item.failed
-                text: i18n("The page cannot be loaded")
+                text: tr.i18n("The page cannot be loaded")
                 color: "black"
             }
             // A click on the preview opens the page in the browser; the wheel still scrolls the preview.

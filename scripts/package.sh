@@ -5,6 +5,9 @@ set -euo pipefail
 : "${VERSION:?}" "${RUN_TESTS:=1}" "${GA_MEASUREMENT_ID:=}" "${GA_API_SECRET:=}"
 cd /src
 
+echo "== translatable strings"
+perl scripts/i18n-extract.pl --check
+
 if [[ "$RUN_TESTS" == 1 ]]; then
     echo "== tests"
     qmltestrunner -input tests

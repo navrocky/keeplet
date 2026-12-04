@@ -3,10 +3,12 @@ import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import "keepColors.js" as KeepColors
+import "../i18n"
 
 // Swatch grid for choosing a note color. Presentation only: the owner decides what a pick does.
 Item {
     id: picker
+    Translator { id: tr }
 
     // Color names offered (provider capability `colors`); the first is the "no color" default.
     property var colors: KeepColors.names()
@@ -24,18 +26,18 @@ Item {
     // Color names are user-facing text, so they are translated here.
     function label(name) {
         switch (name) {
-        case "DEFAULT": return i18nc("note color", "Default")
-        case "RED": return i18nc("note color", "Red")
-        case "ORANGE": return i18nc("note color", "Orange")
-        case "YELLOW": return i18nc("note color", "Yellow")
-        case "GREEN": return i18nc("note color", "Green")
-        case "TEAL": return i18nc("note color", "Teal")
-        case "BLUE": return i18nc("note color", "Blue")
-        case "CERULEAN": return i18nc("note color", "Dark blue")
-        case "PURPLE": return i18nc("note color", "Purple")
-        case "PINK": return i18nc("note color", "Pink")
-        case "BROWN": return i18nc("note color", "Brown")
-        case "GRAY": return i18nc("note color", "Gray")
+        case "DEFAULT": return tr.i18nc("note color", "Default")
+        case "RED": return tr.i18nc("note color", "Red")
+        case "ORANGE": return tr.i18nc("note color", "Orange")
+        case "YELLOW": return tr.i18nc("note color", "Yellow")
+        case "GREEN": return tr.i18nc("note color", "Green")
+        case "TEAL": return tr.i18nc("note color", "Teal")
+        case "BLUE": return tr.i18nc("note color", "Blue")
+        case "CERULEAN": return tr.i18nc("note color", "Dark blue")
+        case "PURPLE": return tr.i18nc("note color", "Purple")
+        case "PINK": return tr.i18nc("note color", "Pink")
+        case "BROWN": return tr.i18nc("note color", "Brown")
+        case "GRAY": return tr.i18nc("note color", "Gray")
         default: return name
         }
     }

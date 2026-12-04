@@ -12,6 +12,7 @@ package/
     │   ├── viewmodel/             AccountsViewModel, NotesViewModel, NoteEditorViewModel, UpdateViewModel (no visuals)
     │   ├── views/                 SignInView, MissingStorageView, NotesRoot (navigation), NotesScreen, LabelRail, NoteScreen (editor),
     │   │                          NoteCard, ColorPicker, keepColors.js (layout + bindings)
+    │   ├── i18n/                  Translator.qml, translate.js and the catalogs de.js, es.js, fr.js, ru.js
     │   ├── services/              LocalDb (+ LocalDbSqlite), SecretStore, AccountsService, NotesCache, BrowserSignIn, UpdateCheck
     │   └── configGeneral.qml      settings page
     └── config/                    main.xml (KConfigXT schema), config.qml (config pages)
@@ -25,7 +26,7 @@ Plugin id: `io.github.navrocky.keeplet` (the `org.kde.*` namespace is reserved f
   `BrowserSignIn`, `LinkPreview`, `LinkSignInWindow`).
 - HTTP via `XMLHttpRequest`; JSON in/out. Don't use `Content-Type` charset tricks: Qt appends `;charset=UTF-8`.
 - D-Bus via `org.kde.plasma.workspace.dbus` (see [auth.md](auth.md) for its quirks).
-- MVVM layering rules are in [architecture.md](architecture.md): `i18n()` only in Views; ViewModels
+- MVVM layering rules are in [architecture.md](architecture.md): `tr.i18n()` only in Views; ViewModels
   report errors as codes; dependencies are injected as `var` properties so tests can fake them.
 - ViewModel tests import the `viewmodel/` directory but must not pull in `services/` (they need
   D-Bus / LocalStorage modules that the build image doesn't have).
@@ -35,6 +36,28 @@ Plugin id: `io.github.navrocky.keeplet` (the `org.kde.*` namespace is reserved f
 - Properties are assigned in arbitrary order when an object is created: don't call a method that needs an injected
   dependency from `onXxxChanged` of another property; use `Component.onCompleted`.
 - Don't name a property the same as the id you bind it to (`Foo { auth: auth }` is a binding loop).
+
+## Translations
+- Languages: English (the source), German, French, Spanish, Russian. Setting `language` (General, per widget):
+  `""` = automatic, else `en`/`de`/`fr`/`es`/`ru`. Automatic takes the first supported language of
+  `Qt.locale().uiLanguages` (KDE's language list), else English.
+- KDE's `i18n()` is not used: its catalogs follow only the system language. Every View file that shows text has
+  `Translator { id: tr }` (`ui/i18n/`; `config.qml` holds it in a property) and calls `tr.i18n(text, args…)`,
+  `tr.i18nc(context, text, args…)`, `tr.i18np(singular, plural, n, args…)` with the same meaning as KDE's
+  (`%1`…`%9`; in `i18np` `%1` is `n`). `Translator` reads `Plasmoid.configuration.language` (outside a widget: `""`),
+  and the functions read its `lang`, so bindings change language as soon as the setting is applied.
+- Catalogs are `.pragma library` files `ui/i18n/<lang>.js`: `name` (in the language itself), `plural(n)` (index of
+  the form) and `messages`: English text → translation; a plural → array of forms; with a context the key is
+  `"context\u0004text"`. A missing translation shows the English text.
+- `scripts/i18n-extract.pl` collects the strings (literal arguments of `tr.i18n*` in `package/**/*.qml`, literals
+  joined with `+` included, plus the providers' `credentialFields` labels that `SignInView` translates) into
+  `tests/i18n_strings.js`; the build fails when that file is out of date (`--check`). `tests/tst_translations.qml`
+  requires every catalog to have every string, the right number of plural forms, the same `%N` placeholders and HTML
+  tags, and no unused entries.
+- Adding or changing a string: write it in English with `tr.i18n`, run `scripts/i18n-extract.pl`, add the
+  translations to every catalog. A new language: a catalog file, an `.import` and entries in `CATALOGS`/`LANGUAGES`
+  in `translate.js`, and its plural form count in `tst_translations.qml`.
+- `metadata.json` has its own translated `Name`/`Description[<lang>]` (shown by Plasma in the system language).
 
 ## Performance notes
 - `tests-ui/bench_checklist.qml` (run with `qmltestrunner6 -input tests-ui/bench_checklist.qml`, prints `BENCH` lines) times add/remove/toggle/flush on a 40-item list inside a 1500-note account (6000 nodes).

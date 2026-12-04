@@ -3,6 +3,7 @@ import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import "../services" as Services
 import "../viewmodel" as VM
+import "../i18n"
 
 // Shown instead of everything else when the QtQuick.LocalStorage module is missing (LocalDb.available is false):
 // accounts and notes cannot be stored. Some distributions (Debian, Ubuntu, Kubuntu, openSUSE) ship that module
@@ -11,6 +12,7 @@ import "../viewmodel" as VM
 // distribution worth detecting.
 Item {
     id: view
+    Translator { id: tr }
 
     implicitHeight: message.implicitHeight
 
@@ -20,7 +22,7 @@ Item {
     QQC2.Action {
         id: copyAction
         icon.name: "edit-copy"
-        text: i18n("Copy command")
+        text: tr.i18n("Copy command")
         onTriggered: {
             clipboard.text = vm.command
             clipboard.selectAll()
@@ -34,11 +36,11 @@ Item {
         anchors.centerIn: parent
         width: parent.width - Kirigami.Units.gridUnit * 2
         icon.name: "dialog-warning"
-        text: i18n("Keeplet needs the Qt module QtQuick.LocalStorage")
+        text: tr.i18n("Keeplet needs the Qt module QtQuick.LocalStorage")
         explanation: vm.command !== ""
-                     ? i18n("It is where accounts and notes are stored. On %1 install it with:<br><br><tt>%2</tt><br><br>Then log out and back in.",
-                            vm.distroName || i18n("this system"), vm.command)
-                     : i18n("It is where accounts and notes are stored. Install the Qt 6 QML module QtQuick.LocalStorage with your distribution's package manager. It is part of Qt Declarative (qtdeclarative); depending on the distribution the package is called like qt6-declarative, qt6-qtdeclarative or qml6-module-qtquick-localstorage. Then log out and back in.")
+                     ? tr.i18n("It is where accounts and notes are stored. On %1 install it with:<br><br><tt>%2</tt><br><br>Then log out and back in.",
+                            vm.distroName || tr.i18n("this system"), vm.command)
+                     : tr.i18n("It is where accounts and notes are stored. Install the Qt 6 QML module QtQuick.LocalStorage with your distribution's package manager. It is part of Qt Declarative (qtdeclarative); depending on the distribution the package is called like qt6-declarative, qt6-qtdeclarative or qml6-module-qtquick-localstorage. Then log out and back in.")
         helpfulAction: vm.command !== "" ? copyAction : null
     }
 

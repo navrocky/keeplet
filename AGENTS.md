@@ -13,14 +13,15 @@ It uses Google Keep's private mobile API (protocol ported from gkeepapi/gpsoauth
   ([docs/analytics.md](docs/analytics.md)).
 
 ## Architecture rule: MVVM
-- **Model** — `package/contents/code/**/*.js`: pure JS (state, protocol, auth). No QML items, no `i18n`.
+- **Model** — `package/contents/code/**/*.js`: pure JS (state, protocol, auth). No QML items, no user-facing text.
   Service specifics live in a *provider* (`code/providers/<id>/`); see [docs/providers.md](docs/providers.md).
 - **ViewModel** — `package/contents/ui/viewmodel/*.qml`: `QtObject`s with state, derived lists and commands.
   No visual items, no user-facing strings (expose error *codes*). Dependencies are injected
   (`service`, `accounts`, `cache`, provider sessions) so they are unit-testable without Plasma.
 - Accounts are global, display is per widget instance ([ADR 0002](docs/decisions/0002-accounts-and-storage.md)).
 - **View** — `package/contents/ui/views/*.qml`: layout and bindings only; call ViewModel commands,
-  never talk to Model/network/storage directly. All `i18n()` lives here.
+  never talk to Model/network/storage directly. All translatable text lives here, as `tr.i18n()`
+  (the widget's own translations, [docs/plasmoid.md](docs/plasmoid.md#translations)).
 - `package/contents/ui/services/*.qml` wrap platform APIs (KWallet, LocalStorage) for the ViewModels.
 - Details: [docs/architecture.md](docs/architecture.md).
 

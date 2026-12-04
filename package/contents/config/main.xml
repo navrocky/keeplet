@@ -5,6 +5,11 @@
   <kcfgfile name=""/>
 
   <group name="General">
+    <!-- Language of the widget: "en", "de", ... (ui/i18n/translate.js LANGUAGES); empty follows the system. -->
+    <entry name="language" type="String">
+      <label>Language of the widget</label>
+      <default></default>
+    </entry>
     <entry name="syncInterval" type="Int">
       <label>Background sync interval, minutes</label>
       <default>5</default>
