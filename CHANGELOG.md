@@ -1,3 +1,16 @@
+# 1.0.0 (2026-12-05)
+
+- Note backgrounds: Keep's pictures on cards and in the editor, picked next to the color
+- Drag a note into another account to copy or move it
+- German, French, Spanish and Russian translations, with a language setting (automatic by default)
+- Primary account: star one in the settings, new notes go there and it is listed first
+- New note and new list from the widget's context menu and with Ctrl+N / Ctrl+Shift+N (editable in the settings)
+- Check for updates item in the menu, asking the KDE Store at once
+- Switch between text note and list with buttons in the editor toolbar; a checklist turned into or copied as text is split into Not done and Done sections
+- When a required Qt module is missing, the widget shows the install command for your distribution (apt, zypper, dnf, pacman)
+- Fix converting a Google Keep note between text and list bringing back deleted items
+- Fix accounts added in the settings not showing up until Plasma was restarted
+
 # 0.10.0 (2026-10-27)
 
 - Link previews can stay signed in to sites: Sign in… in a preview opens the site in a window, cookies are kept and shared by every widget; the settings have Forget sign-ins on sites
