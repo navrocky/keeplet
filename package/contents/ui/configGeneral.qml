@@ -61,14 +61,14 @@ KCM.SimpleKCM {
         Loader {
             id: newNoteKeys
             Kirigami.FormData.label: i18n("New note:")
-            Kirigami.FormData.visible: item !== null
+            visible: item !== null
             source: "ShortcutEdit.qml"
             onLoaded: { item.sequence = Qt.binding(() => cfg_newNoteShortcut); item.edited.connect(s => cfg_newNoteShortcut = s) }
         }
         Loader {
             id: newListKeys
             Kirigami.FormData.label: i18n("New list:")
-            Kirigami.FormData.visible: item !== null
+            visible: item !== null
             source: "ShortcutEdit.qml"
             onLoaded: { item.sequence = Qt.binding(() => cfg_newListShortcut); item.edited.connect(s => cfg_newListShortcut = s) }
         }
