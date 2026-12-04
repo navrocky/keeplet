@@ -10,7 +10,7 @@ Google Keep notes in a KDE Plasma 6 widget, on your panel or desktop.
 ## Features
 - Text notes and checklists (with nested items)
 - Create, edit, pin, archive, trash, with undo/redo
-- Drag a note onto a group to label it
+- Drag a note onto a group to label it, or into another account to copy or move it there
 - Colors (light and dark theme) and labels
 - Search and label filter
 - Images in notes (view only)
@@ -84,6 +84,10 @@ such an account deletes its notes; there is no backup or export yet.
   to remove its labels. While you carry it the note shrinks to a chip, the groups that can take it grow and
   the others dim. A short **Undo** notice follows. Hold the note near the top or bottom edge of the list to
   scroll it.
+- **Drop a note into another account** — on its icon, its name in the rail, its **No label** or one of its labels —
+  and choose **Copy** or **Move**. Labels follow the same rules (the target label is added, the one you drag it out
+  of goes, the others are kept where the account has a label of the same name). Notes with images and notes in the
+  trash stay where they are.
 - **Drop a note between two others** to put it there (manual order, saved in Keep). The other notes move
   apart and show the place. This works while the list shows one account, no search and not the trash;
   pinned notes stay among the pinned ones.

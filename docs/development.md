@@ -59,6 +59,7 @@ directory and opens it with `plasmawindowed`. Re-run after each QML change.
   6. Repeat 1–2 with KWallet disabled (fallback storage).
   7. Create a note and a list; edit, undo/redo, change color and labels; trash and restore; empty trash.
   8. Drag a note onto a label and onto "No label"; check it on the web; use the Undo notice.
+  9. With two accounts: drag a note onto the other account's icon, header and a label; copy, then move; undo.
 
 ## Stage 0 spikes
 `spike/` holds the prototypes that decided the auth design

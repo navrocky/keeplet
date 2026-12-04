@@ -290,7 +290,8 @@ TestCase {
         c.vm.select("unlabeled:fake:me@x")
         compare(ids(c.vm), "a")                               // only that account's unlabeled note
         verify(c.vm.canDrop("fake:me@x/b", "unlabeled:fake:me@x"))
-        verify(!c.vm.canDrop("fake:me@x/b", "unlabeled:fake:work"))   // another account's group
+        verify(!c.vm.dropNote("fake:me@x/b", "unlabeled:fake:work"))  // another account's group: a transfer
+        verify(c.vm.isTransfer("fake:me@x/b", "unlabeled:fake:work"))
         c.vm.select("unlabeled:fake:gone")                    // unknown account falls back to everything
         compare(c.vm.selected, "all")
     }
@@ -683,12 +684,121 @@ TestCase {
         verify(c.vm.notes.some(function (n) { return n.id === "b" }))
     }
 
-    function test_dropIntoAnotherAccountsLabelIsRefused() {
+    function test_dropIntoAnotherAccountsLabelIsATransfer() {
         var c = make([entry(keepAcc, { data: personalData() }), entry(workAcc, { data: workData() })])
         tryVerify(function () { return c.vm.notes.length === 3 })
         // "a" belongs to me@x, the label to the work account (same label id L1 in both accounts)
-        verify(!c.vm.canDrop("fake:me@x/a", "label:fake:work|L1"))
+        verify(!c.vm.dropNote("fake:me@x/a", "label:fake:work|L1"))   // only as a transfer (copy / move)
+        verify(c.vm.isTransfer("fake:me@x/a", "label:fake:work|L1"))
         verify(c.vm.canDrop("fake:me@x/a", "label:fake:me@x|L1"))
+    }
+
+    // --- transfer into another account
+    function test_dropOnAnotherAccountIsATransfer() {
+        var c = make([entry(keepAcc, { data: personalData() }), entry(workAcc, { data: workData() })])
+        tryVerify(function () { return c.vm.notes.length === 3 })
+        verify(c.vm.canDrop("fake:me@x/a", "account:fake:work"))
+        verify(c.vm.isTransfer("fake:me@x/a", "account:fake:work"))
+        verify(c.vm.isTransfer("fake:me@x/a", "label:fake:work|L1"))
+        verify(c.vm.isTransfer("fake:me@x/b", "unlabeled:fake:work"))
+        verify(!c.vm.canDrop("fake:me@x/a", "account:fake:me@x"))       // its own account
+        verify(!c.vm.isTransfer("fake:me@x/b", "unlabeled:fake:me@x"))  // same account: a plain drop
+        verify(!c.vm.canDrop("fake:me@x/d", "account:fake:work"))       // in the trash
+        compare(c.vm.targetAccount("label:fake:work|L1"), "fake:work")
+        compare(c.vm.accountName("fake:work"), "work")
+    }
+
+    function test_copyToAnotherAccountKeepsTheOriginal() {
+        var c = make([entry(keepAcc, { data: personalData() }), entry(workAcc, { data: workData() })])
+        tryVerify(function () { return c.vm.notes.length === 3 })
+        var key = c.vm.transferNote("fake:me@x/a", "account:fake:work", false)
+        verify(key.indexOf("fake:work/") === 0)
+        var copy = c.vm.noteByKey(key)
+        compare(copy.title, "Alpha")
+        compare(copy.text, "apples")
+        verify(c.vm.noteByKey("fake:me@x/a") !== null)
+        compare(c.vm.lastAction.kind, "copiedTo")
+        compare(c.vm.lastAction.label, "work")
+        verify(c.vm.undoLast())
+        verify(c.vm.noteByKey(key) === null)
+        verify(c.vm.noteByKey("fake:me@x/a") !== null)
+    }
+
+    function test_moveToAnotherAccountDeletesTheOriginalAndUndoBringsItBack() {
+        var c = make([entry(keepAcc, { data: personalData() }), entry(workAcc, { data: workData() })])
+        tryVerify(function () { return c.vm.notes.length === 3 })
+        verify(c.vm.canMoveOut("fake:me@x/a"))
+        var key = c.vm.transferNote("fake:me@x/a", "account:fake:work", true)
+        verify(key !== "")
+        verify(c.vm.noteByKey("fake:me@x/a") === null)
+        compare(c.vm.lastAction.kind, "movedTo")
+        verify(c.vm.undoLast())
+        verify(c.vm.noteByKey(key) === null)
+        var back = c.vm.notes.filter(function (n) { return n.accountKey === "fake:me@x" && n.title === "Alpha" })
+        compare(back.length, 1)
+    }
+
+    function test_transferOntoALabelFollowsTheLabelRules() {
+        var personal = personalData()
+        personal.labels.push({ id: "P2", name: "Home" }, { id: "P3", name: "Misc" })
+        personal.notes.forEach(function (n) {
+            if (n.id === "b")
+                n.labels = [{ id: "L1", name: "Work" }, { id: "P2", name: "Home" }, { id: "P3", name: "Misc" }]
+        })
+        var work = workData()
+        work.labels.push({ id: "W2", name: "home" }, { id: "W3", name: "Ideas" })
+        var c = make([entry(keepAcc, { data: personal }), entry(workAcc, { data: work })])
+        tryVerify(function () { return c.vm.notes.length === 3 })
+        c.vm.select("label:fake:me@x|L1")         // dragged out of "Work": that label goes
+        var key = c.vm.transferNote("fake:me@x/b", "label:fake:work|W3", false)
+        // "Home" exists in the target (any case) and is kept, "Misc" does not exist there
+        compare(c.vm.noteByKey(key).labels.map(function (l) { return l.id }).join(), "W2,W3")
+        verify(c.vm.noteByKey(key).pinned)
+    }
+
+    function test_transferOntoNoLabelDropsAllLabels() {
+        var c = make([entry(keepAcc, { data: personalData() }), entry(workAcc, { data: workData() })])
+        tryVerify(function () { return c.vm.notes.length === 3 })
+        var key = c.vm.transferNote("fake:me@x/b", "unlabeled:fake:work", false)
+        compare(c.vm.noteByKey(key).labels.length, 0)
+        // onto the account itself: labels with the same name are kept
+        var key2 = c.vm.transferNote("fake:me@x/b", "account:fake:work", false)
+        compare(c.vm.noteByKey(key2).labels.map(function (l) { return l.id }).join(), "L1")
+    }
+
+    function test_transferIsRefusedForImagesAndReadOnlyTargets() {
+        var personal = personalData()
+        personal.notes.forEach(function (n) { if (n.id === "a") n.images = [{ id: "i1", serverId: "s", mimeType: "image/png" }] })
+        var c = make([entry(keepAcc, { data: personal }), entryCaps(workAcc, { data: workData() }, { write: false })])
+        tryVerify(function () { return c.vm.notes.length === 3 })
+        verify(!c.vm.canDrop("fake:me@x/b", "account:fake:work"))       // the target can't be written
+        compare(c.vm.transferNote("fake:me@x/b", "account:fake:work", false), "")
+        var d = make([entry(keepAcc, { data: personal }), entry(workAcc, { data: workData() })])
+        tryVerify(function () { return d.vm.notes.length === 3 })
+        verify(!d.vm.canDrop("fake:me@x/a", "account:fake:work"))       // has images
+        verify(d.vm.canDrop("fake:me@x/b", "account:fake:work"))
+    }
+
+    function test_copyFromAReadOnlyAccountCannotMove() {
+        var c = make([entryCaps(keepAcc, { data: personalData() }, { write: false }), entry(workAcc, { data: workData() })])
+        tryVerify(function () { return c.vm.notes.length === 3 })
+        verify(c.vm.canDrop("fake:me@x/a", "account:fake:work"))
+        verify(!c.vm.canMoveOut("fake:me@x/a"))
+        compare(c.vm.transferNote("fake:me@x/a", "account:fake:work", true), "")
+        verify(c.vm.transferNote("fake:me@x/a", "account:fake:work", false) !== "")
+    }
+
+    function test_transferAdaptsToTheTarget() {
+        var personal = personalData()
+        personal.notes.push(note("l", { title: "List", type: "LIST", color: "GREEN",
+                                        items: [{ id: "x1", text: "milk", checked: true, indent: 1 }] }))
+        var c = make([entry(keepAcc, { data: personal }),
+                      entryCaps(workAcc, { data: workData() }, { checklists: false, colors: ["DEFAULT", "RED"] })])
+        tryVerify(function () { return c.vm.noteByKey("fake:me@x/l") !== null })
+        var copy = c.vm.noteByKey(c.vm.transferNote("fake:me@x/l", "account:fake:work", false))
+        compare(copy.type, "NOTE")
+        verify(copy.text.indexOf("milk") >= 0)
+        compare(copy.color, "DEFAULT")
     }
 
     function test_singleCategoryProviderReplacesTheLabel() {

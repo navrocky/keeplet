@@ -28,6 +28,7 @@ Each event carries a random id (a UUID generated on opt-in, not tied to any acco
 | `note_pin` | `pinned` | |
 | `note_color` | `color` (Keep color name) | |
 | `note_move`, `note_drop_label` | — | manual order, drag onto a label |
+| `note_transfer` | `mode` (`copy`/`move`) | a note dragged into another account |
 | `note_convert` | `to` (`NOTE`/`LIST`) | |
 | `checklist_clear_done`, `editor_undo`, `editor_redo` | — | |
 | `label_create`, `label_rename`, `label_delete` | `provider` | |

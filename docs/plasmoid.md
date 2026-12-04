@@ -162,7 +162,9 @@ Plugin id: `io.github.navrocky.keeplet` (the `org.kde.*` namespace is reserved f
 - `DragLayer` is the floating ghost. It is a **sibling** of the screen's layout (never inside it: a full-size
   child of a layout takes the room of the content) and is invisible unless a drag runs. A drag always ends:
   drop, cancel (selection, account filter or open note changed) or the watchdog.
-- Drop targets: rail rows are `DropArea`s that ask `NotesViewModel.canDrop` and call `dropNote`; if nobody takes
+- Drop targets: rail rows (and, for the account, its header and its tab) are `DropArea`s that ask
+  `NotesViewModel.canDrop`; `isTransfer` targets (another account) open the copy / move dialog of `LabelRail`,
+  which calls `transferNote`, the others call `dropNote`; if nobody takes
   the note and the pointer is over the list, `moveNote` puts it at the insertion point (`insertBefore` /
   `insertIndex` in `NotesScreen`; delegates open a gap, a footer item opens one at the end).
 - The carried card's slot collapses (height animation) so the other cards close the gap; the card keeps its size

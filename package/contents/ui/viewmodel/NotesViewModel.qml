@@ -64,7 +64,8 @@ QtObject {
     property var currentNote: null      // the open note (kept fresh on every sync), or null
 
     // The last undoable action, for a short "Undo" notice in the View:
-    //   {kind: "trashed"|"archived"|"unarchived"|"labeled"|"unlabeled"|"moved", noteKey, label (name, for labeled)}
+    //   {kind: "trashed"|"archived"|"unarchived"|"labeled"|"unlabeled"|"moved"|"copiedTo"|"movedTo", noteKey,
+    //    label (the label's name for labeled, the target account's name for copiedTo / movedTo)}
     property var lastAction: null
     // Account that received the last new note; the default target for the next one.
     property string lastAccountKey: ""
@@ -662,13 +663,140 @@ QtObject {
     }
 
     // Whether dropping `noteKey` on `railKey` is allowed and does something (used to highlight targets).
+    // `railKey` may also be "account:<accountKey>" (an account's icon): see transferNote.
     function canDrop(noteKey, railKey) {
-        return _dropPlan(noteKey, railKey) !== null
+        return _dropPlan(noteKey, railKey) !== null || _transferPlan(noteKey, railKey) !== null
+    }
+
+    // --- Drag & drop of a note into another account (its icon, its "No label" group or one of its labels)
+    // The note is copied there (moved: and deleted here). Labels follow the same rules as within one
+    // account: a label group adds its label, the label of the group the note is dragged from goes, the other
+    // labels are kept where the target account has a label of the same name; "No label" drops them all.
+    // Notes with images and notes in the trash are not transferred (images can't be copied between accounts).
+    function _transferPlan(noteKey, targetKey) {
+        var note = noteByKey(noteKey)
+        if (!note || note.trashed || (note.images && note.images.length > 0))
+            return null
+        var to = ""
+        var target = null
+        if (targetKey.indexOf("account:") === 0) {
+            to = targetKey.substring("account:".length)
+        } else if (targetKey.indexOf("unlabeled:") === 0) {
+            to = targetKey.substring("unlabeled:".length)
+        } else if (targetKey.indexOf("label:") === 0) {
+            target = _labelByKey(targetKey.substring("label:".length))
+            to = target ? target.accountKey : ""
+        }
+        if (!to || to === note.accountKey || !canWrite(to))
+            return null
+        var caps = capabilities(to)
+        var next = []
+        if (caps.labels !== "none" && targetKey.indexOf("unlabeled:") !== 0) {
+            var from = selected.indexOf("label:") === 0 ? selected.substring("label:".length) : ""
+            var source = target ? _labelByKey(from) : null
+            var own = labelsOf(to)
+            note.labels.forEach(function (l) {
+                if (source && source.accountKey === note.accountKey && l.id === source.id)
+                    return
+                var same = own.filter(function (o) { return o.name.toLowerCase() === l.name.toLowerCase() })[0]
+                if (same && (!target || same.id !== target.id) && !next.some(function (n) { return n.id === same.id }))
+                    next.push(same)
+            })
+            if (target)
+                next = caps.labels === "single" ? [target] : next.concat([target])
+            else if (caps.labels === "single")
+                next = next.slice(0, 1)
+        }
+        return { note: note, accountKey: to, labels: next.map(function (l) { return { id: l.id, name: l.name } }) }
+    }
+
+    // Whether dropping the note on `targetKey` puts it into another account (the View then asks: copy or move).
+    function isTransfer(noteKey, targetKey) {
+        return _dropPlan(noteKey, targetKey) === null && _transferPlan(noteKey, targetKey) !== null
+    }
+
+    // Whether a transfer of the note may also delete it from its own account ("move", not only "copy").
+    function canMoveOut(noteKey) {
+        var note = noteByKey(noteKey)
+        return !!note && canWrite(note.accountKey)
+    }
+
+    // Display name of an account, or "".
+    function accountName(accountKey) {
+        var a = _accs[accountKey]
+        return a ? a.account.displayName : ""
+    }
+
+    // The account a drop target belongs to ("" for none): "account:<key>", "unlabeled:<key>", "label:<key>|<id>".
+    function targetAccount(targetKey) {
+        if (targetKey.indexOf("account:") === 0)
+            return targetKey.substring("account:".length)
+        if (targetKey.indexOf("unlabeled:") === 0)
+            return targetKey.substring("unlabeled:".length)
+        if (targetKey.indexOf("label:") === 0) {
+            var l = _labelByKey(targetKey.substring("label:".length))
+            return l ? l.accountKey : ""
+        }
+        return ""
+    }
+
+    // The note as a new note of the account `to`: what the target can't hold is adapted (checklist -> text,
+    // nesting, unknown colour).
+    function _copyFor(note, to, labels) {
+        var caps = capabilities(to)
+        var s = _snapshot(note)
+        s.id = ""
+        s.accountKey = to
+        s.labels = labels
+        s.items = s.items.map(function (i) {
+            return { id: "", text: i.text, checked: i.checked, indent: caps.nestedItems ? i.indent : 0 }
+        })
+        if (s.type === "LIST" && !caps.checklists) {
+            s.text = Checklist.noteText({ type: "LIST", title: "", items: s.items })
+            s.type = "NOTE"
+            s.items = []
+        }
+        var colors = caps.colors ? Array.prototype.slice.call(caps.colors) : []   // may come as a QML sequence
+        if (colors.indexOf(s.color) < 0)
+            s.color = "DEFAULT"
+        if (!caps.pinned)
+            s.pinned = false
+        if (!caps.archive)
+            s.archived = false
+        return s
+    }
+
+    // Copies the note into another account (see _transferPlan); with `move` it is then deleted from its own.
+    // Undoable through undoLast (the copy goes, a moved note comes back). Returns the new note's key or "".
+    function transferNote(noteKey, targetKey, move) {
+        var plan = _transferPlan(noteKey, targetKey)
+        if (!plan || (move && !canMoveOut(noteKey)))
+            return ""
+        var original = _snapshotOf(plan.note)
+        var key = saveNote(_copyFor(plan.note, plan.accountKey, plan.labels))
+        if (!key)
+            return ""
+        if (move)
+            removeNote(plan.note)
+        _track("note_transfer", { mode: move ? "move" : "copy" })
+        _undo = function () {
+            var copy = noteByKey(key)
+            if (copy)
+                removeNote(copy)
+            if (!move)
+                return true
+            original.id = ""
+            original.items.forEach(function (i) { i.id = "" })
+            return saveNote(original) !== ""
+        }
+        lastAction = { kind: move ? "movedTo" : "copiedTo", noteKey: key, label: accountName(plan.accountKey) }
+        return key
     }
 
     // "Label" groups add the label (dropping the one of the group the note is dragged from; replace it for
     // single-category providers), "No label" removes all
-    // labels; All/Archive/Trash and other accounts' labels are refused. Undoable through undoLast.
+    // labels; All/Archive/Trash and other accounts' labels are refused (those go through transferNote).
+    // Undoable through undoLast.
     function dropNote(noteKey, railKey) {
         var plan = _dropPlan(noteKey, railKey)
         if (!plan)

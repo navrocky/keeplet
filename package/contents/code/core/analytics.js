@@ -30,6 +30,7 @@ var EVENTS = {
     note_color: ["color"],
     note_move: [],
     note_drop_label: [],
+    note_transfer: ["mode"],
     note_convert: ["to"],
     checklist_clear_done: [],
     editor_undo: [],

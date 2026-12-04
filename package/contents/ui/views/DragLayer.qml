@@ -140,6 +140,7 @@ Item {
 
         // The drop targets read the dragged note from the drag source.
         property string noteKey: layer.noteKey
+        property string caption: layer.title
 
         PlasmaComponents.Label {
             id: label

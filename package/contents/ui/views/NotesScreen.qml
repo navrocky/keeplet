@@ -50,6 +50,8 @@ Item {
         case "labeled": return tr.i18n("Added to \u201c%1\u201d.", action.label)
         case "unlabeled": return tr.i18n("Removed from all labels.")
         case "moved": return tr.i18n("Note moved.")
+        case "copiedTo": return tr.i18n("Copied to %1.", action.label)
+        case "movedTo": return tr.i18n("Moved to %1.", action.label)
         default: return ""
         }
     }

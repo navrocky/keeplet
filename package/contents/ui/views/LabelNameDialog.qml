@@ -5,7 +5,7 @@ import org.kde.kirigami as Kirigami
 import "../i18n"
 
 // A small modal card over the widget: asks for a label name (new or renamed), or, with showInput off,
-// only asks to confirm. Presentation only: `check(name)` is the ViewModel's labelNameError
+// only asks to confirm (optionally offering a second action, `altText`). Presentation only: `check(name)` is the ViewModel's labelNameError
 // ("" | "empty" | "exists"); the card turns the code into text and emits `submitted`.
 // It is a plain item on the window overlay, not a Popup: a Popup is clipped and slow inside the small widget window.
 Item {
@@ -17,8 +17,14 @@ Item {
     property bool showInput: true
     property string initialName: ""
     property string okText: tr.i18n("OK")
+    property string okIcon: "dialog-ok"
+    // A second action next to OK ("" = none): emits `alternative` instead of `submitted`.
+    property string altText: ""
+    property string altIcon: ""
+    property bool altEnabled: true
     property var check: function (name) { return "" }
     signal submitted(string name)
+    signal alternative()
 
     readonly property string error: showInput && visible ? check(field.text) : ""
 
@@ -128,9 +134,17 @@ Item {
                     onClicked: dialog.close()
                 }
                 QQC2.Button {
+                    visible: dialog.altText !== ""
+                    enabled: dialog.altEnabled
+                    text: dialog.altText
+                    icon.name: dialog.altIcon
+                    onClicked: { dialog.close(); dialog.alternative() }
+                    Keys.onReturnPressed: { dialog.close(); dialog.alternative() }
+                }
+                QQC2.Button {
                     id: okButton
                     text: dialog.okText
-                    icon.name: "dialog-ok"
+                    icon.name: dialog.okIcon
                     enabled: dialog.error === "" && (!dialog.showInput || field.text.trim() !== "")
                     onClicked: dialog._accept()
                     Keys.onReturnPressed: dialog._accept()

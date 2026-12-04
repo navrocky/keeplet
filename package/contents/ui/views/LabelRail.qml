@@ -78,6 +78,33 @@ Item {
         }
     }
 
+    // --- A note dropped into another account: copy it there, or move it (the View asks which).
+    property var _transfer: null   // {noteKey, targetKey}
+
+    // Drops the carried note on a target; returns whether it was taken (a transfer is taken and asked about).
+    function _drop(noteKey, caption, targetKey) {
+        if (!rail.vm.isTransfer(noteKey, targetKey))
+            return rail.vm.dropNote(noteKey, targetKey)
+        rail._transfer = { noteKey: noteKey, targetKey: targetKey }
+        transferDialog.message = tr.i18n("Copy \u201c%1\u201d to %2, or move it there?", caption,
+                                         rail.vm.accountName(rail.vm.targetAccount(targetKey)))
+        transferDialog.altEnabled = rail.vm.canMoveOut(noteKey)
+        transferDialog.open()
+        return true
+    }
+
+    LabelNameDialog {
+        id: transferDialog
+        showInput: false
+        title: tr.i18n("Another account")
+        okText: tr.i18n("Copy")
+        okIcon: "edit-copy"
+        altText: tr.i18n("Move")
+        altIcon: "transform-move"
+        onSubmitted: rail.vm.transferNote(rail._transfer.noteKey, rail._transfer.targetKey, false)
+        onAlternative: rail.vm.transferNote(rail._transfer.noteKey, rail._transfer.targetKey, true)
+    }
+
     // Confirmation: the same card without the input.
     LabelNameDialog {
         id: deleteDialog
@@ -123,7 +150,13 @@ Item {
                 model: rail.vm.accountTabs
 
                 QQC2.ToolButton {
+                    id: tab
                     required property var modelData
+                    readonly property string dropKey: modelData.key === "" ? "" : "account:" + modelData.key
+                    // The carried note could go into this account / is over it.
+                    readonly property bool takesDrag: rail.dragNoteKey !== "" && dropKey !== ""
+                                                      && rail.vm.canDrop(rail.dragNoteKey, dropKey)
+                    readonly property bool dropHover: tabDrop.containsDrag && tabDrop.accepted
                     checkable: true
                     checked: rail.vm.accountFilter === modelData.key
                     // "All accounts" gets an icon; accounts get their initial, since two accounts of
@@ -133,7 +166,35 @@ Item {
                     display: modelData.key === "" ? QQC2.AbstractButton.IconOnly : QQC2.AbstractButton.TextOnly
                     onClicked: rail.vm.selectAccount(modelData.key)
                     QQC2.ToolTip.text: modelData.key === "" ? tr.i18n("All accounts") : modelData.name
-                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.visible: hovered || dropHover
+                    opacity: rail.dragNoteKey === "" || takesDrag ? 1 : 0.45
+
+                    DropArea {
+                        id: tabDrop
+                        anchors.fill: parent
+                        enabled: tab.dropKey !== ""
+                        property bool accepted: false
+                        onEntered: drag => {
+                            accepted = rail.vm.canDrop(drag.source.noteKey, tab.dropKey)
+                            drag.accepted = accepted
+                        }
+                        onExited: accepted = false
+                        onDropped: drop => {
+                            if (accepted && rail._drop(drop.source.noteKey, drop.source.caption, tab.dropKey))
+                                drop.accept()
+                            accepted = false
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        opacity: tab.dropHover ? 1 : (tab.takesDrag ? 0.6 : 0)
+                        visible: opacity > 0
+                        color: Qt.alpha(Kirigami.Theme.highlightColor, tab.dropHover ? 0.25 : 0.12)
+                        border.width: tab.dropHover ? 2 : 0
+                        border.color: Kirigami.Theme.highlightColor
+                        radius: Kirigami.Units.smallSpacing
+                    }
                 }
             }
         }
@@ -153,6 +214,9 @@ Item {
                 readonly property bool isHeader: modelData.type === "header"
                 readonly property bool isAdd: modelData.type === "addLabel"
                 readonly property bool editable: modelData.kind === "label" && rail.vm.canEditLabels(modelData.accountKey)
+                // What a note dropped here goes to: an account header stands for the account itself.
+                readonly property string dropKey: isHeader ? "account:" + modelData.accountKey : (modelData.key || "")
+                readonly property bool droppable: isHeader || (!isAdd && !!modelData.droppable)
 
                 width: rail.dragNoteKey === "" ? groups.width : groups.width * 0.94
                 // Fixed, whatever is shown inside (collapsed or not): rows never change height.
@@ -169,8 +233,8 @@ Item {
                 // A note being dragged over a group that would accept it.
                 readonly property bool dropHover: dropArea.containsDrag && dropArea.accepted
                 // A note is being carried and this group could take it.
-                readonly property bool takesDrag: rail.dragNoteKey !== "" && !isHeader && !!modelData.droppable
-                                                  && rail.vm.canDrop(rail.dragNoteKey, modelData.key)
+                readonly property bool takesDrag: rail.dragNoteKey !== "" && droppable
+                                                  && rail.vm.canDrop(rail.dragNoteKey, dropKey)
 
                 // The row grows from its left edge; while a note is carried it is narrower so it is not cut off.
                 transformOrigin: Item.Left
@@ -208,16 +272,16 @@ Item {
                 DropArea {
                     id: dropArea
                     anchors.fill: parent
-                    enabled: !row.isHeader && !row.isAdd && !!row.modelData.droppable
+                    enabled: row.droppable
                     // Whether the note under the pointer may go here; set when it enters.
                     property bool accepted: false
                     onEntered: drag => {
-                        accepted = rail.vm.canDrop(drag.source.noteKey, row.modelData.key)
+                        accepted = rail.vm.canDrop(drag.source.noteKey, row.dropKey)
                         drag.accepted = accepted
                     }
                     onExited: accepted = false
                     onDropped: drop => {
-                        if (accepted && rail.vm.dropNote(drop.source.noteKey, row.modelData.key))
+                        if (accepted && rail._drop(drop.source.noteKey, drop.source.caption, row.dropKey))
                             drop.accept()
                         accepted = false
                     }
