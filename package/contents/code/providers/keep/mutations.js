@@ -147,13 +147,29 @@ function createNote(state, snap, ctx) {
     return { id: id, nodes: nodes }
 }
 
+// The server keeps a note's type for good (verified 2026-12-04, docs/keep-protocol.md): it answers SUCCESS to a
+// changed `type` but ignores it, together with the children sent in the same request. So a text note becomes a
+// list (and back) as a new note of the other type at the same place, and the old one is deleted. Only the fields
+// of the snapshot carry over (images, reminders, collaborators do not: the editor offers no conversion with images).
+function _convertByCopy(state, raw, snap, ctx) {
+    var copy = _clone(snap)
+    copy.id = ""
+    copy.items = (copy.items || []).map(function (it) { it.id = ""; return it })
+    var made = createNote(state, copy, ctx)
+    made.nodes[0].sortValue = raw.sortValue || made.nodes[0].sortValue
+    return { id: made.id, nodes: made.nodes.concat(deleteNote(state, raw.id, ctx)) }
+}
+
 // Compares `snap` with the note in the state and returns the changed raw nodes (deep copies, with
-// timestamps updated). An unknown id creates the note. Returns {id, nodes}; nodes is empty when nothing changed.
+// timestamps updated). An unknown id creates the note; a changed type makes a new note (see _convertByCopy), so the
+// returned id may differ from snap.id. Returns {id, nodes}; nodes is empty when nothing changed.
 function commitNote(state, snap, ctx) {
     ctx = ctx || defaultContext()
     var raw = snap.id ? state.nodes[snap.id] : null
     if (!raw || Nodes.isDeleted(raw))
         return createNote(state, snap, ctx)
+    if ((snap.type === "LIST" || snap.type === "NOTE") && snap.type !== raw.type)
+        return _convertByCopy(state, raw, snap, ctx)
 
     var now = ctx.now()
     var out = []
@@ -169,12 +185,7 @@ function commitNote(state, snap, ctx) {
         }
     }
 
-    // Text note <-> checklist: the children are rewritten below according to the new type.
-    var type = snap.type === "LIST" || snap.type === "NOTE" ? snap.type : raw.type
-    if (top.type !== type) {
-        top.type = type
-        setTop(true, true)
-    }
+    var type = raw.type    // a changed type went to _convertByCopy above
 
     if ((top.title || "") !== (snap.title || "")) {
         top.title = snap.title || ""

@@ -6,6 +6,7 @@ import QtQuick
 import "../package/contents/code/providers/keep/gauth.js" as GAuth
 import "../package/contents/code/providers/keep/keepapi.js" as KeepApi
 import "../package/contents/code/providers/keep/nodes.js" as Nodes
+import "../package/contents/code/providers/keep/mutations.js" as Mutations
 
 Item {
     readonly property string never: "1970-01-01T00:00:00.000000Z"
@@ -94,6 +95,8 @@ Item {
         log("   response keys: " + Object.keys(resp).join(","))
         log("   nodes returned: " + (resp.nodes || []).length + "  truncated=" + !!resp.truncated
             + "  forceFullResync=" + !!resp.forceFullResync)
+        if (resp.writeResults)
+            log("   writeResults: " + JSON.stringify(resp.writeResults))
         sent.forEach(function (s) {
             var r = (resp.nodes || []).filter(function (n) { return n.id === s.id })[0]
             if (!r) {
@@ -170,6 +173,34 @@ Item {
     }
 
     // --- scenario
+    // --- conversion text <-> list, with the widget's own mutation code
+    property string lastId: ""    // id of the note pushSnapshot stored (a conversion makes a new note)
+    // Sends what the widget would send for the note changed by `fn` (a snapshot as the editor makes it).
+    function pushSnapshot(label, noteId, fn) {
+        var snap = Nodes.buildNote(state, noteId)
+        fn(snap)
+        var out = Mutations.commitNote(state, snap, Mutations.defaultContext())
+        lastId = out.id
+        out.nodes.forEach(function (n) {
+            if (created.indexOf(n.id) < 0)
+                created.push(n.id)
+        })
+        return push(label, out.nodes)
+    }
+    // Pulls the whole account into a fresh state (what a restart or another device sees) and prints the note.
+    function pullFresh(label, noteId) {
+        var fresh = Nodes.createState()
+        return KeepApi.sync(authValue, fresh, [], undefined).then(function () {
+            var top = fresh.nodes[noteId]
+            var kids = Object.keys(fresh.nodes).map(function (id) { return fresh.nodes[id] }).filter(function (n) {
+                return n.parentId === noteId && !Nodes.isDeleted(n)
+            })
+            log("   " + label + ": fresh pull sees type=" + (top ? top.type : "(missing)") + ", live children="
+                + kids.length + " [" + kids.map(function (k) { return JSON.stringify(k.text) }).join(", ") + "]")
+            return { type: top ? top.type : "", count: kids.length }
+        })
+    }
+
     property var steps: []
 
     function buildSteps() {
@@ -213,6 +244,52 @@ Item {
                 return push("4f. move the note below the list (sortValue " + (listSort - 1000000) + ")",
                             [edit(note.id, function (c) { c.sortValue = String(listSort - 1000000) })])
             })
+        }])
+        out.push(["convert: does the server change a note's type?", function () {
+            var findings = []
+            function check(label, noteId, type) {
+                return pullFresh(label, noteId).then(function (r) {
+                    findings.push(label + ": wanted " + type + ", server has " + r.type + " with " + r.count + " children"
+                                  + (r.type === type ? "  -> TYPE CHANGED" : "  -> type NOT changed"))
+                })
+            }
+            // a) the list's top node alone, type LIST -> NOTE (children untouched)
+            return push("6a. list: only the top node, type -> NOTE", [edit(list.id, function (c) { c.type = "NOTE" })])
+                .then(function () { return check("6a list -> NOTE, top node only", list.id, "NOTE") })
+                // b) the text note's top node alone, type NOTE -> LIST
+                .then(function () {
+                    return push("6b. text note: only the top node, type -> LIST", [edit(note.id, function (c) { c.type = "LIST" })])
+                }).then(function () { return check("6b note -> LIST, top node only", note.id, "LIST") })
+                // c) the widget's way: a new note of the other type, the old one deleted
+                .then(function () {
+                    return pushSnapshot("6c. list -> text, the widget's request (new note + delete)", list.id, function (n) {
+                        n.type = "NOTE"
+                        n.text = n.items.map(function (i) { return i.text }).join("\n")
+                        n.items = []
+                    })
+                }).then(function () {
+                    var oldId = list.id
+                    list = { id: lastId }
+                    return check("6c new text note", lastId, "NOTE").then(function () {
+                        return pullFresh("6c old list", oldId)
+                    }).then(function (r) {
+                        findings.push("6c old list after the conversion: " + (r.type ? "STILL THERE (" + r.type + ")" : "gone"))
+                    })
+                })
+                .then(function () {
+                    return pushSnapshot("6d. text -> list, the widget's request (new note + delete)", list.id, function (n) {
+                        n.type = "LIST"
+                        n.items = n.text.split("\n").map(function (t) { return { id: "", text: t, checked: false, indent: 0 } })
+                        n.text = ""
+                    })
+                }).then(function () {
+                    list = { id: lastId }
+                    return check("6d new list", lastId, "LIST")
+                })
+                .then(function () {
+                    log("")
+                    log("== conversion findings:\n   " + findings.join("\n   "))
+                })
         }])
         out.push(["label on the test note", function () {
             var labels = Object.keys(state.labels)

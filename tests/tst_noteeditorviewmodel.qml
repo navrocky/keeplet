@@ -24,8 +24,9 @@ TestCase {
             property string labelMode: "multi"
             property var accountLabels: [{ id: "L1", name: "Work", accountKey: "acc" },
                                          { id: "L2", name: "Home", accountKey: "acc" }]
+            property var convertType: true   // "copy": a changed type is stored as a new note (like Keep)
             function capabilities(accountKey) {
-                return { colors: ["DEFAULT", "RED", "BLUE"], nestedItems: true, convertType: true, labels: labelMode }
+                return { colors: ["DEFAULT", "RED", "BLUE"], nestedItems: true, convertType: convertType, labels: labelMode }
             }
             function labelsOf(accountKey) {
                 return accountLabels.filter(function (l) { return l.accountKey === accountKey })
@@ -55,6 +56,12 @@ TestCase {
             function saveNote(note) {
                 saved.push(JSON.parse(JSON.stringify(note)))
                 var copy = JSON.parse(JSON.stringify(note))
+                var before = copy.id ? store[copy.key] : null
+                if (convertType === "copy" && before && before.type !== copy.type) {
+                    delete store[copy.key]
+                    copy.id = ""
+                    copy.items.forEach(function (it) { it.id = "" })
+                }
                 if (!copy.id) {
                     idCounter++
                     copy.id = "new" + idCounter
@@ -65,6 +72,8 @@ TestCase {
                     return it
                 })
                 store[copy.key] = copy
+                if (note.id && copy.key !== note.key && currentNoteKey === note.key)
+                    currentNoteKey = copy.key
                 return copy.key
             }
         }
@@ -484,7 +493,7 @@ TestCase {
         c.editor.toggleItem(0)
         c.editor.convertToText()
         compare(c.editor.note.type, "NOTE")
-        compare(c.editor.note.text, "- [x] milk\n- [ ] bread")
+        compare(c.editor.note.text, "Not done:\n- [ ] bread\n\nDone:\n- [x] milk")
         compare(c.editor.openIndexes.length, 0)
         c.editor.undo()
         compare(c.editor.note.type, "LIST")
@@ -493,9 +502,75 @@ TestCase {
     function test_convertingKeepsCheckMarks() {
         var c = open(items5())
         c.editor.convertToText()
-        compare(c.editor.note.text, "- [ ] a\n- [x] b\n- [ ] c\n  - [ ] c1\n- [x] d")
+        compare(c.editor.note.text, "Not done:\n- [ ] a\n- [ ] c\n  - [ ] c1\n\nDone:\n- [x] b\n- [x] d")
         c.editor.convertToList()
-        compare(c.editor.note.items.map(function (i) { return (i.checked ? "x" : "-") + i.indent + i.text }).join(), "-0a,x0b,-0c,-1c1,x0d")
+        compare(marks(c.editor), "-0a,-0c,-1c1,x0b,x0d")
+    }
+    function marks(editor) {
+        return editor.note.items.map(function (i) { return (i.checked ? "x" : "-") + i.indent + i.text }).join()
+    }
+
+    function test_convertingUsesTheGivenHeadings() {
+        var h = { open: "Не сделано:", done: "Сделано:" }
+        var c = open(items5())
+        c.editor.convertToText(h)
+        compare(c.editor.note.text, "Не сделано:\n- [ ] a\n- [ ] c\n  - [ ] c1\n\nСделано:\n- [x] b\n- [x] d")
+        c.editor.convertToList(h)
+        compare(marks(c.editor), "-0a,-0c,-1c1,x0b,x0d")
+        // English headings are understood whatever the language
+        c = open(noteData({ text: "Not done:\n- [ ] a\n\ndone:\n  - [x] b" }))
+        c.editor.convertToList(h)
+        compare(marks(c.editor), "-0a,x0b")
+    }
+
+    function test_convertingByCopyFollowsTheNewNoteAndUndoes() {
+        var c = open(listData())
+        c.notes.convertType = "copy"
+        c.editor.setTitle("Edited")
+        c.editor.flush()
+        c.editor.convertToText()
+        c.editor.flush()
+        compare(c.notes.currentNoteKey, "acc/new1")      // the open note is now the copy
+        compare(c.editor.note.key, "acc/new1")
+        compare(c.editor.note.title, "Edited")
+        verify(c.editor.canUndo)                         // the history survived the new id
+        verify(c.notes.noteByKey("acc/l") === null)
+        c.editor.undo()                                  // back to a list: again a new note, not the deleted one
+        c.editor.flush()
+        compare(c.editor.note.type, "LIST")
+        compare(c.notes.currentNoteKey, "acc/new2")
+        compare(Object.keys(c.notes.store).join(), "acc/new2")
+        compare(texts(c.editor), "one,two")
+        c.editor.undo()                                  // the title edit: same note, no conversion
+        c.editor.flush()
+        compare(c.notes.currentNoteKey, "acc/new2")
+        compare(c.editor.note.title, "Title")
+        compare(Object.keys(c.notes.store).join(), "acc/new2")
+    }
+
+    function test_noConversionByCopyWithImages() {
+        var c = open(noteData({ images: [{ id: "img" }] }))
+        verify(c.editor.canConvert)
+        c.notes.convertType = "copy"
+        verify(!c.editor.canConvert)
+    }
+
+    function test_onlyOnePartHasNoHeadings() {
+        var c = open(noteData({ id: "l", key: "acc/l", type: "LIST", text: "", items: [
+            { id: "a", text: "a", checked: true, indent: 0 },
+            { id: "b", text: "b", checked: true, indent: 1 }
+        ] }))
+        c.editor.convertToText()
+        compare(c.editor.note.text, "- [x] a\n  - [x] b")
+    }
+
+    function test_checkedSubItemOfAnOpenItemStandsAlone() {
+        var c = open(noteData({ id: "l", key: "acc/l", type: "LIST", text: "", items: [
+            { id: "a", text: "a", checked: false, indent: 0 },
+            { id: "a1", text: "a1", checked: true, indent: 1 },
+            { id: "a2", text: "a2", checked: false, indent: 1 }
+        ] }))
+        compare(c.editor.asText(), "Title\n\nNot done:\n- [ ] a\n  - [ ] a2\n\nDone:\n- [x] a1")
     }
 
     function test_listWithoutCheckMarksBecomesPlainText() {
@@ -513,6 +588,9 @@ TestCase {
     function test_asTextAlwaysHasMarkersForLists() {
         var c = open(listData())
         compare(c.editor.asText(), "Title\n\n- [ ] one\n- [ ] two")
+        c = open(items5())
+        compare(c.editor.asText({ open: "Open", done: "Done" }),
+                "Title\n\nOpen\n- [ ] a\n- [ ] c\n  - [ ] c1\n\nDone\n- [x] b\n- [x] d")
         c = open(noteData())
         compare(c.editor.asText(), "Title\n\nBody")
     }

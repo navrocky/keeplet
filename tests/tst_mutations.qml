@@ -373,31 +373,40 @@ TestCase {
         verify(items[0].checked)
     }
 
+    // The server never changes a note's type (docs/keep-protocol.md): converting makes a new note at the same place
+    // and deletes the old one with its items.
     function test_noteBecomesAList() {
         var s = stateWith()
         var sn = snap(s, "n1")
+        var sort = s.nodes["n1"].sortValue
         sn.type = "LIST"
         sn.text = ""
         sn.items = [{ id: "", text: "milk", checked: false, indent: 0 }, { id: "", text: "bread", checked: false, indent: 0 }]
-        Mut.commit(s, sn, ctx())
-        var n = snap(s, "n1")
+        var id = Mut.commit(s, sn, ctx())
+        verify(id !== "n1")
+        var n = snap(s, id)
         compare(n.type, "LIST")
+        compare(n.title, sn.title)
         compare(n.items.map(function (i) { return i.text }).join(), "milk,bread")
-        compare(Nodes.isDeleted(s.nodes["n1.b"]), true)
+        compare(s.nodes[id].sortValue, sort)
+        verify(Nodes.isDeleted(s.nodes["n1"]))
+        verify(Nodes.isDeleted(s.nodes["n1.b"]))
+        verify(!!s.dirty["n1"] && !!s.dirty[id])
     }
 
     function test_listBecomesANote() {
         var s = stateWith()
         var sn = snap(s, "l1")
-        sn.items[1].checked = true
         sn.type = "NOTE"
         sn.text = "first\nsecond\nthird"
-        sn.items = []
-        Mut.commit(s, sn, ctx())
-        var n = snap(s, "l1")
+        // ids of the old items must not be reused for the new note
+        var id = Mut.commit(s, sn, ctx())
+        verify(id !== "l1")
+        var n = snap(s, id)
         compare(n.type, "NOTE")
         compare(n.text, "first\nsecond\nthird")
-        compare(Nodes.isDeleted(s.nodes["l1.b"]) + Nodes.isDeleted(s.nodes["l1.c"]) + Nodes.isDeleted(s.nodes["l1.a"]), 2)
+        compare(Nodes.isDeleted(s.nodes["l1.a"]) + Nodes.isDeleted(s.nodes["l1.b"]) + Nodes.isDeleted(s.nodes["l1.c"]), 3)
+        verify(Nodes.isDeleted(s.nodes["l1"]))
     }
 
     function test_buildNoteMatchesTheFullBuild() {

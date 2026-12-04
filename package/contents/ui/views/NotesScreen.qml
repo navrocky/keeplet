@@ -832,7 +832,7 @@ Item {
         PlasmaExtras.MenuItem {
             text: i18n("Copy as text")
             icon: "edit-copy"
-            onClicked: view.copyToClipboard(view.vm.noteText(noteMenu.note.key))
+            onClicked: view.copyToClipboard(view.vm.noteText(noteMenu.note.key, { open: i18n("Not done:"), done: i18n("Done:") }))
         }
         PlasmaExtras.MenuItem {
             visible: !noteMenu.inTrash

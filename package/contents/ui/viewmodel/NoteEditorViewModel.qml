@@ -34,8 +34,11 @@ QtObject {
     readonly property bool nestedItems: note !== null && !!notes.capabilities(note.accountKey)
                                         && !!notes.capabilities(note.accountKey).nestedItems
 
+    // convertType "copy": the provider converts by making a new note, which would lose the images.
     readonly property bool canConvert: editable && !!notes.capabilities(note.accountKey)
                                        && !!notes.capabilities(note.accountKey).convertType
+                                       && !(notes.capabilities(note.accountKey).convertType === "copy"
+                                            && !!note.images && note.images.length > 0)
 
     // Checklist split into sections: indexes into note.items of the unchecked / checked items, in item order
     // (so an item keeps its relative place when it is checked and unchecked again). They change only when
@@ -242,33 +245,35 @@ QtObject {
     }
 
     // Text note -> checklist: every non-empty line becomes an item; "[x] ..." / "- [ ] ..." lines carry their check mark.
-    function convertToList() {
+    // `headings` ({open, done}, from the View) are the section heading lines to skip.
+    function convertToList(headings) {
         if (!canConvert || note.type === "LIST")
             return
         _track("note_convert", { to: "LIST" })
         _change("", function (n) {
-            var items = Checklist.fromText(n.text, nestedItems)
+            var items = Checklist.fromText(n.text, nestedItems, headings)
             n.type = "LIST"
             n.items = items.length > 0 ? items : [{ id: "", text: "", checked: false, indent: 0 }]
             n.text = ""
         })
     }
-    // Checklist -> text note: one line per item, "- [x] ..." when anything is checked, plain lines otherwise.
-    function convertToText() {
+    // Checklist -> text note: one line per item, plain lines when nothing is checked; otherwise "- [ ] ..." lines,
+    // then "- [x] ..." ones, under the section `headings` ({open, done}, from the View) when both are present.
+    function convertToText(headings) {
         if (!canConvert || note.type !== "LIST")
             return
         _track("note_convert", { to: "NOTE" })
         _change("", function (n) {
             n.type = "NOTE"
-            n.text = Checklist.toText(n.items, false)
+            n.text = Checklist.toText(n.items, false, headings)
             n.items = []
         })
     }
     // The note as text for the clipboard: title, then the body (checklists with Markdown check marks).
-    function asText() {
+    function asText(headings) {
         if (note === null)
             return ""
-        return Checklist.noteText(note)
+        return Checklist.noteText(note, headings)
     }
 
     function undo() {
@@ -380,6 +385,12 @@ QtObject {
     function _adopt(snapshot) {
         if (snapshot.id)
             _moveFrom = null    // undone before the new copy was stored: the old note stays as it was
+        // A conversion may have stored the note under a new id (convertType "copy"): the history still names the
+        // old one, which is gone. Snapshots of the same account always mean the note that is open now.
+        if (snapshot.id && note && note.id && snapshot.id !== note.id && snapshot.accountKey === note.accountKey) {
+            snapshot.id = note.id
+            snapshot.key = note.key
+        }
         note = snapshot
         _unsaved = true
         _refreshFlags()
@@ -397,7 +408,9 @@ QtObject {
         // The note may have been deleted elsewhere while it was open: don't bring it back.
         if (note.id && notes.noteByKey(note.key) === null)
             return
+        _saving = true
         var key = notes.saveNote(note)
+        _saving = false
         if (!key)
             return
         if (_moveFrom) {
@@ -440,7 +453,11 @@ QtObject {
         _refreshFlags()
     }
 
+    property bool _saving: false    // a save that stores the note under a new id moves currentNoteKey: not a new note
+
     onNoteKeyChanged: {
+        if (_saving)
+            return
         // Leaving a note (also when it vanished) must not lose edits that are still waiting for the timer.
         if (_unsaved)
             _save()

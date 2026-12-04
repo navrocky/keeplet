@@ -302,6 +302,94 @@ TestCase {
         compare(s.pending(state), 1)                              // the newer edit still waits to be sent
     }
 
+    // A server that keeps the nodes it was sent (dropping deleted ones) and echoes them back; `full()` gives
+    // everything it holds, like a sync from scratch.
+    function storingServer() {
+        var held = {}
+        var t = function (token, body) {
+            var echo = JSON.parse(JSON.stringify(body.nodes))
+            echo.forEach(function (n) {
+                if (n.timestamps && n.timestamps.deleted && n.timestamps.deleted.indexOf("1970") !== 0)
+                    delete held[n.id]
+                else
+                    held[n.id] = JSON.parse(JSON.stringify(n))
+            })
+            return Promise.resolve({ toVersion: "v", truncated: false, nodes: echo })
+        }
+        t.held = held
+        t.liveItems = function (noteId) {
+            return Object.keys(held).filter(function (id) { return held[id].parentId === noteId }).length
+        }
+        return t
+    }
+    function syncNow(s, state) {
+        var done = false
+        s.sync(state).then(function () { done = true }, function () { done = true })
+        tryVerify(function () { return done })
+    }
+    function asList(note, texts) {
+        var n = JSON.parse(JSON.stringify(note))
+        n.type = "LIST"
+        n.text = ""
+        n.items = texts.map(function (t) { return { id: "", text: t, checked: false, indent: 0 } })
+        return n
+    }
+    function asText(note) {
+        var n = JSON.parse(JSON.stringify(note))
+        n.type = "NOTE"
+        n.text = note.items.map(function (i) { return i.text }).join("\n")
+        n.items = []
+        return n
+    }
+
+    function test_convertingBackAndForthLeavesNoExtraItems() {
+        var server = storingServer()
+        var s = keepSession(server)
+        var state = s.createState()
+        var note = s.commit(state, asList(noteSnapshot("L"), ["a", "b", "c"]))
+        syncNow(s, state)
+        for (var round = 0; round < 3; round++) {
+            var old = note.id
+            note = s.commit(state, asText(s.note(state, note.id)))
+            syncNow(s, state)
+            compare(server.liveItems(note.id), 1)
+            compare(server.liveItems(old), 0)
+            verify(!(old in server.held))
+            old = note.id
+            note = s.commit(state, asList(s.note(state, note.id), ["a", "b", "c"]))
+            syncNow(s, state)
+            compare(server.liveItems(note.id), 3)
+            compare(server.liveItems(old), 0)
+            compare(s.note(state, note.id).items.length, 3)
+            compare(s.notes(state).length, 1)
+        }
+    }
+
+    function test_convertingWhileASyncIsInFlightLeavesNoExtraItems() {
+        var server = storingServer()
+        var s = keepSession(server)
+        var state = s.createState()
+        var note = s.commit(state, asList(noteSnapshot("L"), ["a", "b", "c"]))
+        // Every request converts the note once more while it is "in flight".
+        var currentId = note.id
+        var s2 = keepSession(function (token, body) {
+            var cur = s.note(state, currentId)
+            currentId = s.commit(state, cur.type === "LIST" ? asText(cur) : asList(cur, ["a", "b", "c"])).id
+            return server(token, body)
+        })
+        for (var i = 0; i < 5; i++)
+            syncNow(s2, state)
+        syncNow(s, state)
+        compare(s.pending(state), 0)
+        compare(s.notes(state).length, 1)
+        var cur = s.note(state, currentId)
+        compare(server.liveItems(currentId), cur.type === "LIST" ? 3 : 1)
+        var tops = Object.keys(server.held).filter(function (id) { return server.held[id].parentId === "root" })
+        compare(tops.join(), currentId)
+        var kids = Object.keys(server.held).filter(function (id) { return server.held[id].parentId !== "root" })
+        compare(kids.length, cur.type === "LIST" ? 3 : 1)
+    }
+
     function test_removeDeletesNoteAndQueuesTombstones() {
         var s = keepSession(echoServer([]))
         var state = s.createState()

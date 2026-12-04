@@ -60,8 +60,10 @@ Rectangle {
 
     // Hidden field used only to reach the clipboard (plain QML has no clipboard API).
     TextEdit { id: clipboard; visible: false }
+    // Headings of the unchecked / checked parts of a checklist written as text.
+    readonly property var checklistHeadings: ({ open: i18n("Not done:"), done: i18n("Done:") })
     function copyText() {
-        clipboard.text = editor.asText()
+        clipboard.text = editor.asText(checklistHeadings)
         clipboard.selectAll()
         clipboard.copy()
         clipboard.text = ""
@@ -200,7 +202,7 @@ Rectangle {
                     icon.name: "text-plain"
                     onClicked: {
                         if (screen.isList)
-                            screen.editor.convertToText()
+                            screen.editor.convertToText(screen.checklistHeadings)
                         checked = Qt.binding(() => !screen.isList)
                     }
                     PlasmaComponents.ToolTip.text: i18n("Text note")
@@ -214,7 +216,7 @@ Rectangle {
                     icon.name: "view-list-details"
                     onClicked: {
                         if (!screen.isList)
-                            screen.editor.convertToList()
+                            screen.editor.convertToList(screen.checklistHeadings)
                         checked = Qt.binding(() => screen.isList)
                     }
                     PlasmaComponents.ToolTip.text: i18n("List")

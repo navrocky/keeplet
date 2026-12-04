@@ -103,8 +103,15 @@ use the same field). The client writes it with `session.reorder`; **moving a not
 not yet verified against a real server** (`spike/run-write.sh` has a step for it: 4e/4f). If the server ignores
 it, the order simply snaps back at the next sync.
 
-_Converting a note to a list and back_ changes the top node's `type` and rewrites its children (a text note
-has one body `LIST_ITEM`; a list has one per item). **Not yet verified against a real server.** Reordering
+_Converting a note to a list and back_: **the server never changes a node's `type`** (verified 2026-12-04,
+`spike/run-write.sh` step 6). A changed `type` is answered with `writeResults` status `SUCCESS` and echoed back
+unchanged, alone or with children; children sent in the same request (deletions, the new body text) are ignored
+too. The old client changed the type in place, so the edit was reverted on the next sync and, when the note was
+converted back before the answer came, the "deleted" items came back next to the new ones (duplicates).
+`mutations._convertByCopy` therefore stores a converted note as a new note of the other type at the old
+`sortValue` and deletes the old one with its items (spike steps 6c/6d check it against the server). Images, reminders and
+collaborators do not carry over: the capability is `convertType: "copy"` and the editor offers no conversion for a
+note with images. Reordering
 checklist items renumbers all `sortValue`s of that list (existing values cannot express a new order); also
 unverified. Because the server pushes checked items to a large negative `sortValue`, after a sync the checked items
 are at the end of the array; the editor shows them in the Done section in that order.

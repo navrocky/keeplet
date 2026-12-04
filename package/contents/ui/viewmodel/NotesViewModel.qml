@@ -181,6 +181,9 @@ QtObject {
         // currentNote follows the stored note at once.
         if (!note.id && currentNoteKey === draftKey)
             _draftTarget = key
+        // A converted note can come back under a new id (convertType "copy"): the open note follows it.
+        if (note.id && saved.id !== note.id && currentNoteKey === note.key)
+            currentNoteKey = key
         _afterWrite(a, saved.id)
         return key
     }
@@ -683,9 +686,9 @@ QtObject {
     function linkPreviewShown() { _track("link_preview") }
 
     // A note as text for the clipboard ("" for an unknown key): title and body, checklists with "- [x]" marks.
-    function noteText(noteKey) {
+    function noteText(noteKey, headings) {
         var note = noteByKey(noteKey)
-        return note ? Checklist.noteText(note) : ""
+        return note ? Checklist.noteText(note, headings) : ""
     }
 
     // --- Internals
